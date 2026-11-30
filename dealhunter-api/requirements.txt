@@ -1,3 +1,5 @@
+# Python version: 3.14.3
+# Spectral CLI is a Node.js dependency; see openapi/package.json.
 Flask
 Flask-SQLAlchemy
 Flask-Migrate
@@ -9,3 +11,4 @@ celery
 gunicorn
 flasgger
 python-dotenv
+connexion

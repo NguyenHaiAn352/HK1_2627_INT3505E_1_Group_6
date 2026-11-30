@@ -1,0 +1,5 @@
+BearerAuth:
+  type: http
+  scheme: bearer
+  bearerFormat: JWT
+  description: "Access token gửi qua header `Authorization: Bearer <access_token>`."
