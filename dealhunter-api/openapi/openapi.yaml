@@ -6,10 +6,8 @@ info:
     REST API cho hệ thống DealHunter, dựa trên tài liệu
     "DealHunter - Technical Architecture Specification v2.0".
 servers:
-- url: /api/v1
+  - url: /api/v1
 tags:
-- name: Auth
-  description: Xác thực và quản lý phiên đăng nhập.
 - name: Platforms
   description: Danh mục sàn thương mại điện tử.
 - name: Vouchers
@@ -22,64 +20,12 @@ tags:
   description: Thông báo trong ứng dụng về deal mới hoặc được nâng cấp.
 - name: CollectionRuns
   description: Lịch sử và kích hoạt phiên đồng bộ từ AccessTrade.
+- name: Auth
+  description: Register, log in, refresh tokens, and log out.
+- name: Users
+  description: User profiles and user listing.
 
 paths:
-  /auth/login:
-    post:
-      tags: [Auth]
-      operationId: login
-      summary: Đăng nhập bằng email và mật khẩu
-      description: Endpoint công khai; không yêu cầu access token.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [email, password]
-              additionalProperties: false
-              properties:
-                email:
-                  type: string
-                  format: email
-                  maxLength: 254
-                  example: user@example.com
-                password:
-                  type: string
-                  format: password
-                  minLength: 1
-                  writeOnly: true
-      responses:
-        '200':
-          description: Đăng nhập thành công; cấp access token và refresh token.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [access_token, refresh_token, token_type]
-                properties:
-                  access_token:
-                    type: string
-                    description: JWT dùng trong header Authorization của các request cần xác thực.
-                  refresh_token:
-                    type: string
-                    description: Token dùng để làm mới phiên đăng nhập.
-                  token_type:
-                    type: string
-                    example: Bearer
-                  expires_in:
-                    type: integer
-                    format: int32
-                    description: Thời hạn access token tính bằng giây.
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          description: Email hoặc mật khẩu không hợp lệ.
-        '415':
-          $ref: '#/components/responses/UnsupportedMediaType'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
-
   /platforms:
     get:
       tags: [Platforms]
@@ -267,8 +213,6 @@ paths:
     get:
       tags: [Preferences]
       operationId: listPreferences
-      security:
-      - BearerAuth: []
       summary: Lấy các bộ tiêu chí săn mã của người dùng
       parameters:
       - $ref: '#/components/parameters/UserIdQuery'
@@ -301,8 +245,6 @@ paths:
     post:
       tags: [Preferences]
       operationId: createPreference
-      security:
-      - BearerAuth: []
       summary: Tạo bộ tiêu chí săn mã
       requestBody:
         required: true
@@ -356,8 +298,6 @@ paths:
     get:
       tags: [Preferences]
       operationId: getPreference
-      security:
-      - BearerAuth: []
       summary: Xem chi tiết tiêu chí săn mã
       parameters:
       - $ref: '#/components/parameters/PreferenceId'
@@ -386,8 +326,6 @@ paths:
     patch:
       tags: [Preferences]
       operationId: updatePreference
-      security:
-      - BearerAuth: []
       summary: Cập nhật hoặc bật/tắt tiêu chí săn mã
       parameters:
       - $ref: '#/components/parameters/PreferenceId'
@@ -429,8 +367,6 @@ paths:
     delete:
       tags: [Preferences]
       operationId: deletePreference
-      security:
-      - BearerAuth: []
       summary: Xóa tiêu chí săn mã
       parameters:
       - $ref: '#/components/parameters/PreferenceId'
@@ -446,8 +382,6 @@ paths:
     get:
       tags: [SavedVouchers]
       operationId: listSavedVouchers
-      security:
-      - BearerAuth: []
       summary: Lấy danh sách voucher đã lưu
       parameters:
       - $ref: '#/components/parameters/UserIdQuery'
@@ -470,8 +404,6 @@ paths:
     post:
       tags: [SavedVouchers]
       operationId: saveVoucher
-      security:
-      - BearerAuth: []
       summary: Lưu một voucher
       description: Một người dùng không được lưu trùng voucher (UNIQUE user_id, voucher_id).
       requestBody:
@@ -516,8 +448,6 @@ paths:
     delete:
       tags: [SavedVouchers]
       operationId: unsaveVoucher
-      security:
-      - BearerAuth: []
       summary: Bỏ lưu voucher
       parameters:
       - $ref: '#/components/parameters/SavedVoucherId'
@@ -533,8 +463,6 @@ paths:
     get:
       tags: [Notifications]
       operationId: listNotifications
-      security:
-      - BearerAuth: []
       summary: Lấy thông báo của người dùng
       description: |
         Thông báo phát sinh tự động khi deal mới khớp tiêu chí hoặc deal cũ
@@ -574,8 +502,6 @@ paths:
     patch:
       tags: [Notifications]
       operationId: setNotificationReadStatus
-      security:
-      - BearerAuth: []
       summary: Đánh dấu thông báo đã đọc hoặc chưa đọc
       parameters:
       - $ref: '#/components/parameters/NotificationId'
@@ -741,13 +667,162 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
+  /auth/register:
+    post:
+      tags: [Auth]
+      operationId: register
+      summary: Đăng ký tài khoản
+      description: Tạo tài khoản USER. Không nhận role từ client; mật khẩu phải được lưu bằng thuật toán băm chuyên dụng (Argon2id/bcrypt).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/UserRegister'}
+      responses:
+        '201': {$ref: '#/components/responses/UserCreated'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '409': {$ref: '#/components/responses/EmailAlreadyRegistered'}
+        '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '422': {$ref: '#/components/responses/UnprocessableContent'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Đăng nhập bằng email và mật khẩu
+      description: Công khai, không yêu cầu access token. Access token là JWT ngắn hạn; refresh token là chuỗi bí mật ngẫu nhiên, lưu ở client và chỉ lưu hash SHA-256 ở server.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              additionalProperties: false
+              properties:
+                email: {type: string, format: email, maxLength: 254, example: user@example.com}
+                password: {type: string, format: password, minLength: 1, writeOnly: true}
+      responses:
+        '200': {$ref: '#/components/responses/TokenPair'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/InvalidCredentials'}
+        '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      operationId: refreshTokens
+      summary: Làm mới cặp token và xoay refresh token
+      description: |
+        Refresh token là bearer credential dạng opaque, được cấp theo chuẩn OAuth 2.0 refresh-token grant. Server tính SHA-256 trên token nhận được rồi so sánh với hash lưu trữ. Trong một transaction, server thu hồi token cũ và cấp/lưu hash token mới. Token đã bị dùng lại phải bị từ chối và toàn bộ token family của phiên bị thu hồi. Không ghi token thô vào log.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [grant_type, refresh_token]
+              additionalProperties: false
+              properties:
+                grant_type: {type: string, enum: [refresh_token], default: refresh_token}
+                refresh_token: {type: string, minLength: 32, writeOnly: true}
+      responses:
+        '200': {$ref: '#/components/responses/TokenPair'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/InvalidRefreshToken'}
+        '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      summary: Đăng xuất và thu hồi phiên hiện tại
+      description: Thu hồi refresh token của phiên hiện tại. Access token hết hiệu lực tự nhiên theo exp; nếu cần thu hồi tức thì, server phải có denylist access token.
+      security:
+      - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              additionalProperties: false
+              properties:
+                refresh_token: {type: string, minLength: 32, writeOnly: true}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/InvalidAccessToken'}
+        '404': {$ref: '#/components/responses/RefreshTokenNotFound'}
+        '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
+
+  /users:
+    get:
+      tags: [Users]
+      operationId: listUsers
+      summary: Liệt kê users (chỉ ADMIN)
+      description: Yêu cầu decorator/authorization guard kiểm tra role ADMIN ở server. Không chấp nhận role do client tự khai báo.
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: page
+        in: query
+        schema: {type: integer, minimum: 1, default: 1}
+      - name: per_page
+        in: query
+        schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+      - name: search
+        in: query
+        description: Tìm theo email hoặc tên hiển thị.
+        schema: {type: string, maxLength: 254}
+      responses:
+        '200': {$ref: '#/components/responses/UserList'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
+
+  /users/me:
+    get:
+      tags: [Users]
+      operationId: getCurrentUser
+      summary: Xem hồ sơ của tôi
+      security:
+      - BearerAuth: []
+      responses:
+        '200': {$ref: '#/components/responses/UserProfile'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
+    patch:
+      tags: [Users]
+      operationId: updateCurrentUser
+      summary: Cập nhật hồ sơ của tôi
+      description: User ID lấy từ access JWT. Không cho phép cập nhật id, role, email đã xác minh hoặc trường thông tin xác thực qua endpoint này.
+      security:
+      - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/UserUpdate'}
+      responses:
+        '200': {$ref: '#/components/responses/UserProfile'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '422': {$ref: '#/components/responses/UnprocessableContent'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
+
 components:
   securitySchemes:
     BearerAuth:
-      type: http
-      scheme: bearer
-      bearerFormat: JWT
-      description: "Access token gửi qua header `Authorization: Bearer <access_token>`."
+      $ref: './components/securitySchemes.yaml#/BearerAuth'
   parameters:
     PlatformId:
       name: platform_id
@@ -789,7 +864,7 @@ components:
       name: user_id
       in: query
       required: true
-      description: ID người dùng phải khớp với tài khoản đã xác thực.
+      description: ID người dùng, truyền trực tiếp do không mô tả lớp xác thực.
       schema: {type: string, format: uuid}
       example: 550e8400-e29b-41d4-a716-446655440000
 
@@ -844,7 +919,7 @@ components:
             detail: Chỉ chấp nhận application/json.
             code: UNSUPPORTED_MEDIA_TYPE
     UnprocessableContent:
-      description: 422 Unprocessable Content. JSON hợp lệ nhưng nội dung vi phạm quy tắc dữ liệu hoặc nghiệp 
+      description: 422 Unprocessable Content. JSON hợp lệ nhưng nội dung vi phạm quy tắc dữ liệu hoặc nghiệp
         vụ.
       content:
         application/problem+json:
@@ -869,7 +944,7 @@ components:
             detail: Máy chủ gặp lỗi không mong muốn.
             code: INTERNAL_SERVER_ERROR
     ServiceUnavailable:
-      description: 503 Service Unavailable. Tác vụ không thể được tiếp nhận vì dịch vụ xử lý tạm thời không 
+      description: 503 Service Unavailable. Tác vụ không thể được tiếp nhận vì dịch vụ xử lý tạm thời không
         khả dụng.
       content:
         application/problem+json:
@@ -881,6 +956,133 @@ components:
             status: 503
             detail: Hàng đợi đồng bộ hiện không khả dụng.
             code: SERVICE_UNAVAILABLE
+
+    UserCreated:
+      description: Tài khoản đã được tạo; client đăng nhập riêng để lấy token.
+      headers:
+        Location:
+          description: URI của tài khoản mới.
+          schema: {type: string, format: uri-reference}
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/User'
+    UserList:
+      description: Danh sách user, không bao gồm password hash hoặc token.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/UserList'
+    UserProfile:
+      description: Hồ sơ người dùng; dữ liệu nhạy cảm như password hash và token không được trả về.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/User'
+    TokenPair:
+      description: Thao tác đăng nhập hoặc làm mới thành công; trả về cặp token mới của phiên hiện tại.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TokenPair'
+    NoContent:
+      description: Thao tác thành công; response không có body.
+    Unauthorized:
+      description: Xác thực thất bại do thiếu, sai, hết hạn hoặc không còn hiệu lực.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: about:blank
+            title: Unauthorized
+            status: 401
+            detail: Cần access token hợp lệ hoặc thông tin xác thực không hợp lệ.
+            code: UNAUTHORIZED
+    InvalidCredentials:
+      description: Email hoặc mật khẩu không hợp lệ; response không tiết lộ trường nào sai.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: about:blank
+            title: Unauthorized
+            status: 401
+            detail: Email hoặc mật khẩu không hợp lệ.
+            code: INVALID_CREDENTIALS
+    InvalidRefreshToken:
+      description: Refresh token thiếu, sai, hết hạn, đã bị thu hồi hoặc bị phát hiện dùng lại.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: about:blank
+            title: Unauthorized
+            status: 401
+            detail: Refresh token không hợp lệ hoặc không còn hiệu lực.
+            code: INVALID_REFRESH_TOKEN
+    InvalidAccessToken:
+      description: Access token thiếu, không hợp lệ hoặc đã hết hạn.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: about:blank
+            title: Unauthorized
+            status: 401
+            detail: Cần access token hợp lệ.
+            code: INVALID_ACCESS_TOKEN
+    EmailAlreadyRegistered:
+      description: Email đã được đăng ký.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: about:blank
+            title: Conflict
+            status: 409
+            detail: Email đã được đăng ký.
+            code: EMAIL_ALREADY_REGISTERED
+    RefreshTokenNotFound:
+      description: Refresh token không thuộc phiên người dùng hiện tại hoặc không còn hiệu lực.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: about:blank
+            title: Not Found
+            status: 404
+            detail: Không tìm thấy refresh token hợp lệ trong phiên hiện tại.
+            code: REFRESH_TOKEN_NOT_FOUND
+    Forbidden:
+      description: Người dùng đã xác thực nhưng không có quyền thực hiện thao tác.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: about:blank
+            title: Forbidden
+            status: 403
+            detail: Người dùng không có quyền thực hiện thao tác này.
+            code: FORBIDDEN
+    TooManyRequests:
+      description: Đã vượt quá giới hạn số lần yêu cầu; client nên chờ trước khi thử lại.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: about:blank
+            title: Too Many Requests
+            status: 429
+            detail: Quá nhiều lần thử; vui lòng chờ trước khi thử lại.
+            code: TOO_MANY_REQUESTS
 
   schemas:
     ProblemDetails:
@@ -914,6 +1116,67 @@ components:
         code:
           type: string
           description: Mã lỗi nghiệp vụ riêng của DealHunter (phần mở rộng RFC 9457).
+
+    User:
+      type: object
+      description: Hồ sơ công khai; không bao giờ trả password hash, access token hoặc refresh token.
+      required: [id, email, role, created_at, updated_at]
+      properties:
+        id: {type: string, format: uuid, readOnly: true}
+        email: {type: string, format: email, maxLength: 254}
+        display_name: {type: string, maxLength: 100, nullable: true}
+        role: {type: string, enum: [USER, ADMIN], readOnly: true}
+        created_at: {type: string, format: date-time, readOnly: true}
+        updated_at: {type: string, format: date-time, readOnly: true}
+
+    UserRegister:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email: {type: string, format: email, maxLength: 254}
+        display_name: {type: string, minLength: 1, maxLength: 100}
+        password:
+          type: string
+          format: password
+          minLength: 12
+          maxLength: 128
+          writeOnly: true
+          description: Gửi qua TLS; server băm bằng Argon2id hoặc bcrypt và không lưu plaintext.
+
+    UserUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        display_name: {type: string, minLength: 1, maxLength: 100, nullable: true}
+
+    TokenPair:
+      type: object
+      description: Access JWT ngắn hạn và refresh token bí mật dạng opaque được xoay sau mỗi lần refresh.
+      required: [access_token, refresh_token, token_type, expires_in, refresh_expires_in]
+      properties:
+        access_token:
+          type: string
+          description: JWT ký bởi server, gửi trong Authorization Bearer; có sub, iat, exp, jti và role.
+        refresh_token:
+          type: string
+          writeOnly: true
+          description: Giá trị thô chỉ trả đúng một lần; server chỉ lưu SHA-256 hash cùng token family, thời hạn và trạng thái thu hồi.
+        token_type: {type: string, enum: [Bearer]}
+        expires_in: {type: integer, minimum: 1, description: Thời hạn access token tính bằng giây.}
+        refresh_expires_in: {type: integer, minimum: 1, description: Thời gian còn lại của refresh token tính bằng giây.}
+
+    UserList:
+      type: object
+      required: [items, page, per_page, total]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/User'}
+        page: {type: integer, minimum: 1}
+        per_page: {type: integer, minimum: 1, maximum: 100}
+        total: {type: integer, minimum: 0}
 
     Platform:
       type: object
