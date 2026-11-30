@@ -1,0 +1,1 @@
+"""Synchronous collection job API."""
