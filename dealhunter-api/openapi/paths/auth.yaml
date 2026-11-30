@@ -11,21 +11,9 @@ paths:
           application/json:
             schema: {$ref: '../components/schemas.yaml#/UserRegister'}
       responses:
-        '201':
-          description: Tài khoản đã được tạo; client đăng nhập riêng để lấy token.
-          content:
-            application/json:
-              schema: {$ref: '../components/schemas.yaml#/User'}
-          headers:
-            Location:
-              description: URI của tài khoản mới.
-              schema: {type: string, format: uri-reference}
+        '201': {$ref: '../components/responses.yaml#/UserCreated'}
         '400': {$ref: '../components/responses.yaml#/BadRequest'}
-        '409':
-          description: Email đã được đăng ký.
-          content:
-            application/problem+json:
-              schema: {$ref: '../components/schemas.yaml#/ProblemDetails'}
+        '409': {$ref: '../components/responses.yaml#/EmailAlreadyRegistered'}
         '415': {$ref: '../components/responses.yaml#/UnsupportedMediaType'}
         '422': {$ref: '../components/responses.yaml#/UnprocessableContent'}
         '500': {$ref: '../components/responses.yaml#/InternalServerError'}
@@ -48,19 +36,11 @@ paths:
                 email: {type: string, format: email, maxLength: 254, example: user@example.com}
                 password: {type: string, format: password, minLength: 1, writeOnly: true}
       responses:
-        '200':
-          description: Đăng nhập thành công; refresh token mới được tạo cho phiên này.
-          content:
-            application/json:
-              schema: {$ref: '../components/schemas.yaml#/TokenPair'}
+        '200': {$ref: '../components/responses.yaml#/TokenPair'}
         '400': {$ref: '../components/responses.yaml#/BadRequest'}
-        '401':
-          description: Email hoặc mật khẩu không hợp lệ (không tiết lộ trường nào sai).
-          content:
-            application/problem+json:
-              schema: {$ref: '../components/schemas.yaml#/ProblemDetails'}
+        '401': {$ref: '../components/responses.yaml#/InvalidCredentials'}
         '415': {$ref: '../components/responses.yaml#/UnsupportedMediaType'}
-        '429': {description: Quá nhiều lần thử; client cần chờ trước khi thử lại.}
+        '429': {$ref: '../components/responses.yaml#/TooManyRequests'}
         '500': {$ref: '../components/responses.yaml#/InternalServerError'}
 
   /auth/refresh:
@@ -82,17 +62,9 @@ paths:
                 grant_type: {type: string, enum: [refresh_token], default: refresh_token}
                 refresh_token: {type: string, minLength: 32, writeOnly: true}
       responses:
-        '200':
-          description: Token cũ đã bị thu hồi; trả về cặp token mới.
-          content:
-            application/json:
-              schema: {$ref: '../components/schemas.yaml#/TokenPair'}
+        '200': {$ref: '../components/responses.yaml#/TokenPair'}
         '400': {$ref: '../components/responses.yaml#/BadRequest'}
-        '401':
-          description: Refresh token thiếu, sai, hết hạn, đã thu hồi hoặc bị phát hiện dùng lại.
-          content:
-            application/problem+json:
-              schema: {$ref: '../components/schemas.yaml#/ProblemDetails'}
+        '401': {$ref: '../components/responses.yaml#/InvalidRefreshToken'}
         '415': {$ref: '../components/responses.yaml#/UnsupportedMediaType'}
         '500': {$ref: '../components/responses.yaml#/InternalServerError'}
 
@@ -115,9 +87,9 @@ paths:
               properties:
                 refresh_token: {type: string, minLength: 32, writeOnly: true}
       responses:
-        '204': {description: Phiên đã bị thu hồi; không có response body.}
+        '204': {$ref: '../components/responses.yaml#/NoContent'}
         '400': {$ref: '../components/responses.yaml#/BadRequest'}
-        '401': {description: Access token không hợp lệ hoặc hết hạn.}
-        '404': {description: Refresh token không thuộc phiên người dùng hiện tại hoặc đã không còn hiệu lực.}
+        '401': {$ref: '../components/responses.yaml#/InvalidAccessToken'}
+        '404': {$ref: '../components/responses.yaml#/RefreshTokenNotFound'}
         '415': {$ref: '../components/responses.yaml#/UnsupportedMediaType'}
         '500': {$ref: '../components/responses.yaml#/InternalServerError'}

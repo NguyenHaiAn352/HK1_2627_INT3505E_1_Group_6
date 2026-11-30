@@ -19,13 +19,9 @@ paths:
         description: Tìm theo email hoặc tên hiển thị.
         schema: {type: string, maxLength: 254}
       responses:
-        '200':
-          description: Danh sách user, không bao gồm password hash hoặc token.
-          content:
-            application/json:
-              schema: {$ref: '../components/schemas.yaml#/UserList'}
-        '401': {description: Thiếu hoặc access token không hợp lệ.}
-        '403': {description: Người dùng đã xác thực nhưng không có role ADMIN.}
+        '200': {$ref: '../components/responses.yaml#/UserList'}
+        '401': {$ref: '../components/responses.yaml#/Unauthorized'}
+        '403': {$ref: '../components/responses.yaml#/Forbidden'}
         '400': {$ref: '../components/responses.yaml#/BadRequest'}
         '500': {$ref: '../components/responses.yaml#/InternalServerError'}
 
@@ -37,12 +33,8 @@ paths:
       security:
       - BearerAuth: []
       responses:
-        '200':
-          description: Hồ sơ của subject trong access JWT.
-          content:
-            application/json:
-              schema: {$ref: '../components/schemas.yaml#/User'}
-        '401': {description: Thiếu hoặc access token không hợp lệ.}
+        '200': {$ref: '../components/responses.yaml#/UserProfile'}
+        '401': {$ref: '../components/responses.yaml#/Unauthorized'}
         '500': {$ref: '../components/responses.yaml#/InternalServerError'}
     patch:
       tags: [Users]
@@ -57,13 +49,9 @@ paths:
           application/json:
             schema: {$ref: '../components/schemas.yaml#/UserUpdate'}
       responses:
-        '200':
-          description: Hồ sơ sau cập nhật.
-          content:
-            application/json:
-              schema: {$ref: '../components/schemas.yaml#/User'}
+        '200': {$ref: '../components/responses.yaml#/UserProfile'}
         '400': {$ref: '../components/responses.yaml#/BadRequest'}
-        '401': {description: Thiếu hoặc access token không hợp lệ.}
+        '401': {$ref: '../components/responses.yaml#/Unauthorized'}
         '415': {$ref: '../components/responses.yaml#/UnsupportedMediaType'}
         '422': {$ref: '../components/responses.yaml#/UnprocessableContent'}
         '500': {$ref: '../components/responses.yaml#/InternalServerError'}
