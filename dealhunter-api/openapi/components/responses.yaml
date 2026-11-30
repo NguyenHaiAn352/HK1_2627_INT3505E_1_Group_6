@@ -1,0 +1,214 @@
+UserCreated:
+  description: Tài khoản đã được tạo; client đăng nhập riêng để lấy token.
+  headers:
+    Location:
+      description: URI của tài khoản mới.
+      schema: {type: string, format: uri-reference}
+  content:
+    application/json:
+      schema:
+        $ref: './schemas.yaml#/User'
+UserList:
+  description: Danh sách user, không bao gồm password hash hoặc token.
+  content:
+    application/json:
+      schema:
+        $ref: './schemas.yaml#/UserList'
+UserProfile:
+  description: Hồ sơ người dùng; dữ liệu nhạy cảm như password hash và token không được trả về.
+  content:
+    application/json:
+      schema:
+        $ref: './schemas.yaml#/User'
+TokenPair:
+  description: Thao tác đăng nhập hoặc làm mới thành công; trả về cặp token mới của phiên hiện tại.
+  content:
+    application/json:
+      schema:
+        $ref: './schemas.yaml#/TokenPair'
+NoContent:
+  description: Thao tác thành công; response không có body.
+Unauthorized:
+  description: Xác thực thất bại do thiếu, sai, hết hạn hoặc không còn hiệu lực.
+  content:
+    application/problem+json:
+      schema:
+        $ref: './schemas.yaml#/ProblemDetails'
+      example:
+        type: about:blank
+        title: Unauthorized
+        status: 401
+        detail: Cần access token hợp lệ hoặc thông tin xác thực không hợp lệ.
+        code: UNAUTHORIZED
+InvalidCredentials:
+  description: Email hoặc mật khẩu không hợp lệ; response không tiết lộ trường nào sai.
+  content:
+    application/problem+json:
+      schema:
+        $ref: './schemas.yaml#/ProblemDetails'
+      example:
+        type: about:blank
+        title: Unauthorized
+        status: 401
+        detail: Email hoặc mật khẩu không hợp lệ.
+        code: INVALID_CREDENTIALS
+InvalidRefreshToken:
+  description: Refresh token thiếu, sai, hết hạn, đã bị thu hồi hoặc bị phát hiện dùng lại.
+  content:
+    application/problem+json:
+      schema:
+        $ref: './schemas.yaml#/ProblemDetails'
+      example:
+        type: about:blank
+        title: Unauthorized
+        status: 401
+        detail: Refresh token không hợp lệ hoặc không còn hiệu lực.
+        code: INVALID_REFRESH_TOKEN
+InvalidAccessToken:
+  description: Access token thiếu, không hợp lệ hoặc đã hết hạn.
+  content:
+    application/problem+json:
+      schema:
+        $ref: './schemas.yaml#/ProblemDetails'
+      example:
+        type: about:blank
+        title: Unauthorized
+        status: 401
+        detail: Cần access token hợp lệ.
+        code: INVALID_ACCESS_TOKEN
+EmailAlreadyRegistered:
+  description: Email đã được đăng ký.
+  content:
+    application/problem+json:
+      schema:
+        $ref: './schemas.yaml#/ProblemDetails'
+      example:
+        type: about:blank
+        title: Conflict
+        status: 409
+        detail: Email đã được đăng ký.
+        code: EMAIL_ALREADY_REGISTERED
+RefreshTokenNotFound:
+  description: Refresh token không thuộc phiên người dùng hiện tại hoặc không còn hiệu lực.
+  content:
+    application/problem+json:
+      schema:
+        $ref: './schemas.yaml#/ProblemDetails'
+      example:
+        type: about:blank
+        title: Not Found
+        status: 404
+        detail: Không tìm thấy refresh token hợp lệ trong phiên hiện tại.
+        code: REFRESH_TOKEN_NOT_FOUND
+Forbidden:
+  description: Người dùng đã xác thực nhưng không có quyền thực hiện thao tác.
+  content:
+    application/problem+json:
+      schema:
+        $ref: './schemas.yaml#/ProblemDetails'
+      example:
+        type: about:blank
+        title: Forbidden
+        status: 403
+        detail: Người dùng không có quyền thực hiện thao tác này.
+        code: FORBIDDEN
+TooManyRequests:
+  description: Đã vượt quá giới hạn số lần yêu cầu; client nên chờ trước khi thử lại.
+  content:
+    application/problem+json:
+      schema:
+        $ref: './schemas.yaml#/ProblemDetails'
+      example:
+        type: about:blank
+        title: Too Many Requests
+        status: 429
+        detail: Quá nhiều lần thử; vui lòng chờ trước khi thử lại.
+        code: TOO_MANY_REQUESTS
+BadRequest:
+  description: '400 Bad Request. Yêu cầu không hợp lệ: cú pháp JSON, tham số truy vấn hoặc định dạng UUID không
+    đúng.'
+  content:
+    application/problem+json:
+      schema:
+        $ref: './schemas.yaml#/ProblemDetails'
+      example:
+        type: about:blank
+        title: Bad Request
+        status: 400
+        detail: UUID hoặc query parameter không hợp lệ.
+        code: BAD_REQUEST
+NotFound:
+  description: 404 Not Found. Không tìm thấy tài nguyên được yêu cầu hoặc tài nguyên được tham chiếu.
+  content:
+    application/problem+json:
+      schema:
+        $ref: './schemas.yaml#/ProblemDetails'
+      example:
+        type: about:blank
+        title: Not Found
+        status: 404
+        detail: Không tìm thấy tài nguyên được yêu cầu.
+        code: NOT_FOUND
+Conflict:
+  description: 409 Conflict. Yêu cầu xung đột với trạng thái tài nguyên hiện có, chẳng hạn lưu một voucher đã lưu.
+  content:
+    application/problem+json:
+      schema:
+        $ref: './schemas.yaml#/ProblemDetails'
+      example:
+        type: about:blank
+        title: Conflict
+        status: 409
+        detail: Voucher đã được lưu trước đó.
+        code: RESOURCE_CONFLICT
+UnsupportedMediaType:
+  description: 415 Unsupported Media Type. Content-Type không được hỗ trợ; yêu cầu application/json.
+  content:
+    application/problem+json:
+      schema:
+        $ref: './schemas.yaml#/ProblemDetails'
+      example:
+        type: about:blank
+        title: Unsupported Media Type
+        status: 415
+        detail: Chỉ chấp nhận application/json.
+        code: UNSUPPORTED_MEDIA_TYPE
+UnprocessableContent:
+  description: 422 Unprocessable Content. JSON hợp lệ nhưng nội dung vi phạm quy tắc dữ liệu hoặc nghiệp 
+    vụ.
+  content:
+    application/problem+json:
+      schema:
+        $ref: './schemas.yaml#/ProblemDetails'
+      example:
+        type: about:blank
+        title: Unprocessable Content
+        status: 422
+        detail: Dữ liệu không thỏa mãn quy tắc nghiệp vụ.
+        code: VALIDATION_ERROR
+InternalServerError:
+  description: 500 Internal Server Error. Có lỗi không mong muốn ở phía máy chủ.
+  content:
+    application/problem+json:
+      schema:
+        $ref: './schemas.yaml#/ProblemDetails'
+      example:
+        type: about:blank
+        title: Internal Server Error
+        status: 500
+        detail: Máy chủ gặp lỗi không mong muốn.
+        code: INTERNAL_SERVER_ERROR
+ServiceUnavailable:
+  description: 503 Service Unavailable. Tác vụ không thể được tiếp nhận vì dịch vụ xử lý tạm thời không 
+    khả dụng.
+  content:
+    application/problem+json:
+      schema:
+        $ref: './schemas.yaml#/ProblemDetails'
+      example:
+        type: about:blank
+        title: Service Unavailable
+        status: 503
+        detail: Hàng đợi đồng bộ hiện không khả dụng.
+        code: SERVICE_UNAVAILABLE
+

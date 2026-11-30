@@ -1,0 +1,95 @@
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      operationId: register
+      summary: Đăng ký tài khoản
+      description: Tạo tài khoản USER. Không nhận role từ client; mật khẩu phải được lưu bằng thuật toán băm chuyên dụng (Argon2id/bcrypt).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '../components/schemas.yaml#/UserRegister'}
+      responses:
+        '201': {$ref: '../components/responses.yaml#/UserCreated'}
+        '400': {$ref: '../components/responses.yaml#/BadRequest'}
+        '409': {$ref: '../components/responses.yaml#/EmailAlreadyRegistered'}
+        '415': {$ref: '../components/responses.yaml#/UnsupportedMediaType'}
+        '422': {$ref: '../components/responses.yaml#/UnprocessableContent'}
+        '500': {$ref: '../components/responses.yaml#/InternalServerError'}
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Đăng nhập bằng email và mật khẩu
+      description: Công khai, không yêu cầu access token. Access token là JWT ngắn hạn; refresh token là chuỗi bí mật ngẫu nhiên, lưu ở client và chỉ lưu hash SHA-256 ở server.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              additionalProperties: false
+              properties:
+                email: {type: string, format: email, maxLength: 254, example: user@example.com}
+                password: {type: string, format: password, minLength: 1, writeOnly: true}
+      responses:
+        '200': {$ref: '../components/responses.yaml#/TokenPair'}
+        '400': {$ref: '../components/responses.yaml#/BadRequest'}
+        '401': {$ref: '../components/responses.yaml#/InvalidCredentials'}
+        '415': {$ref: '../components/responses.yaml#/UnsupportedMediaType'}
+        '429': {$ref: '../components/responses.yaml#/TooManyRequests'}
+        '500': {$ref: '../components/responses.yaml#/InternalServerError'}
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      operationId: refreshTokens
+      summary: Làm mới cặp token và xoay refresh token
+      description: |
+        Refresh token là bearer credential dạng opaque, được cấp theo chuẩn OAuth 2.0 refresh-token grant. Server tính SHA-256 trên token nhận được rồi so sánh với hash lưu trữ. Trong một transaction, server thu hồi token cũ và cấp/lưu hash token mới. Token đã bị dùng lại phải bị từ chối và toàn bộ token family của phiên bị thu hồi. Không ghi token thô vào log.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [grant_type, refresh_token]
+              additionalProperties: false
+              properties:
+                grant_type: {type: string, enum: [refresh_token], default: refresh_token}
+                refresh_token: {type: string, minLength: 32, writeOnly: true}
+      responses:
+        '200': {$ref: '../components/responses.yaml#/TokenPair'}
+        '400': {$ref: '../components/responses.yaml#/BadRequest'}
+        '401': {$ref: '../components/responses.yaml#/InvalidRefreshToken'}
+        '415': {$ref: '../components/responses.yaml#/UnsupportedMediaType'}
+        '500': {$ref: '../components/responses.yaml#/InternalServerError'}
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      summary: Đăng xuất và thu hồi phiên hiện tại
+      description: Thu hồi refresh token của phiên hiện tại. Access token hết hiệu lực tự nhiên theo exp; nếu cần thu hồi tức thì, server phải có denylist access token.
+      security:
+      - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              additionalProperties: false
+              properties:
+                refresh_token: {type: string, minLength: 32, writeOnly: true}
+      responses:
+        '204': {$ref: '../components/responses.yaml#/NoContent'}
+        '400': {$ref: '../components/responses.yaml#/BadRequest'}
+        '401': {$ref: '../components/responses.yaml#/InvalidAccessToken'}
+        '404': {$ref: '../components/responses.yaml#/RefreshTokenNotFound'}
+        '415': {$ref: '../components/responses.yaml#/UnsupportedMediaType'}
+        '500': {$ref: '../components/responses.yaml#/InternalServerError'}
