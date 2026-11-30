@@ -1,0 +1,88 @@
+BadRequest:
+  description: '400 Bad Request. Yêu cầu không hợp lệ: cú pháp JSON, tham số truy vấn hoặc định dạng UUID không
+    đúng.'
+  content:
+    application/problem+json:
+      schema:
+        $ref: './schemas.yaml#/ProblemDetails'
+      example:
+        type: about:blank
+        title: Bad Request
+        status: 400
+        detail: UUID hoặc query parameter không hợp lệ.
+        code: BAD_REQUEST
+NotFound:
+  description: 404 Not Found. Không tìm thấy tài nguyên được yêu cầu hoặc tài nguyên được tham chiếu.
+  content:
+    application/problem+json:
+      schema:
+        $ref: './schemas.yaml#/ProblemDetails'
+      example:
+        type: about:blank
+        title: Not Found
+        status: 404
+        detail: Không tìm thấy tài nguyên được yêu cầu.
+        code: NOT_FOUND
+Conflict:
+  description: '409 Conflict. Xung đột với trạng thái tài nguyên hiện có (ví dụ: lưu trùng voucher).'
+  content:
+    application/problem+json:
+      schema:
+        $ref: './schemas.yaml#/ProblemDetails'
+      example:
+        type: about:blank
+        title: Conflict
+        status: 409
+        detail: Voucher đã được lưu trước đó.
+        code: RESOURCE_CONFLICT
+UnsupportedMediaType:
+  description: 415 Unsupported Media Type. Content-Type không được hỗ trợ; yêu cầu application/json.
+  content:
+    application/problem+json:
+      schema:
+        $ref: './schemas.yaml#/ProblemDetails'
+      example:
+        type: about:blank
+        title: Unsupported Media Type
+        status: 415
+        detail: Chỉ chấp nhận application/json.
+        code: UNSUPPORTED_MEDIA_TYPE
+UnprocessableContent:
+  description: 422 Unprocessable Content. JSON hợp lệ nhưng nội dung vi phạm quy tắc dữ liệu hoặc nghiệp 
+    vụ.
+  content:
+    application/problem+json:
+      schema:
+        $ref: './schemas.yaml#/ProblemDetails'
+      example:
+        type: about:blank
+        title: Unprocessable Content
+        status: 422
+        detail: Dữ liệu không thỏa mãn quy tắc nghiệp vụ.
+        code: VALIDATION_ERROR
+InternalServerError:
+  description: 500 Internal Server Error. Có lỗi không mong muốn ở phía máy chủ.
+  content:
+    application/problem+json:
+      schema:
+        $ref: './schemas.yaml#/ProblemDetails'
+      example:
+        type: about:blank
+        title: Internal Server Error
+        status: 500
+        detail: Máy chủ gặp lỗi không mong muốn.
+        code: INTERNAL_SERVER_ERROR
+ServiceUnavailable:
+  description: 503 Service Unavailable. Tác vụ không thể được tiếp nhận vì dịch vụ xử lý tạm thời không 
+    khả dụng.
+  content:
+    application/problem+json:
+      schema:
+        $ref: './schemas.yaml#/ProblemDetails'
+      example:
+        type: about:blank
+        title: Service Unavailable
+        status: 503
+        detail: Hàng đợi đồng bộ hiện không khả dụng.
+        code: SERVICE_UNAVAILABLE
+

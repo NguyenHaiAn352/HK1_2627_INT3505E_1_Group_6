@@ -1,0 +1,123 @@
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      operationId: register
+      summary: Đăng ký tài khoản
+      description: Tạo tài khoản USER. Không nhận role từ client; mật khẩu phải được lưu bằng thuật toán băm chuyên dụng (Argon2id/bcrypt).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '../components/schemas.yaml#/UserRegister'}
+      responses:
+        '201':
+          description: Tài khoản đã được tạo; client đăng nhập riêng để lấy token.
+          content:
+            application/json:
+              schema: {$ref: '../components/schemas.yaml#/User'}
+          headers:
+            Location:
+              description: URI của tài khoản mới.
+              schema: {type: string, format: uri-reference}
+        '400': {$ref: '../components/responses.yaml#/BadRequest'}
+        '409':
+          description: Email đã được đăng ký.
+          content:
+            application/problem+json:
+              schema: {$ref: '../components/schemas.yaml#/ProblemDetails'}
+        '415': {$ref: '../components/responses.yaml#/UnsupportedMediaType'}
+        '422': {$ref: '../components/responses.yaml#/UnprocessableContent'}
+        '500': {$ref: '../components/responses.yaml#/InternalServerError'}
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Đăng nhập bằng email và mật khẩu
+      description: Công khai, không yêu cầu access token. Access token là JWT ngắn hạn; refresh token là chuỗi bí mật ngẫu nhiên, lưu ở client và chỉ lưu hash SHA-256 ở server.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              additionalProperties: false
+              properties:
+                email: {type: string, format: email, maxLength: 254, example: user@example.com}
+                password: {type: string, format: password, minLength: 1, writeOnly: true}
+      responses:
+        '200':
+          description: Đăng nhập thành công; refresh token mới được tạo cho phiên này.
+          content:
+            application/json:
+              schema: {$ref: '../components/schemas.yaml#/TokenPair'}
+        '400': {$ref: '../components/responses.yaml#/BadRequest'}
+        '401':
+          description: Email hoặc mật khẩu không hợp lệ (không tiết lộ trường nào sai).
+          content:
+            application/problem+json:
+              schema: {$ref: '../components/schemas.yaml#/ProblemDetails'}
+        '415': {$ref: '../components/responses.yaml#/UnsupportedMediaType'}
+        '429': {description: Quá nhiều lần thử; client cần chờ trước khi thử lại.}
+        '500': {$ref: '../components/responses.yaml#/InternalServerError'}
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      operationId: refreshTokens
+      summary: Làm mới cặp token và xoay refresh token
+      description: |
+        Refresh token là bearer credential dạng opaque, được cấp theo chuẩn OAuth 2.0 refresh-token grant. Server tính SHA-256 trên token nhận được rồi so sánh với hash lưu trữ. Trong một transaction, server thu hồi token cũ và cấp/lưu hash token mới. Token đã bị dùng lại phải bị từ chối và toàn bộ token family của phiên bị thu hồi. Không ghi token thô vào log.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [grant_type, refresh_token]
+              additionalProperties: false
+              properties:
+                grant_type: {type: string, enum: [refresh_token], default: refresh_token}
+                refresh_token: {type: string, minLength: 32, writeOnly: true}
+      responses:
+        '200':
+          description: Token cũ đã bị thu hồi; trả về cặp token mới.
+          content:
+            application/json:
+              schema: {$ref: '../components/schemas.yaml#/TokenPair'}
+        '400': {$ref: '../components/responses.yaml#/BadRequest'}
+        '401':
+          description: Refresh token thiếu, sai, hết hạn, đã thu hồi hoặc bị phát hiện dùng lại.
+          content:
+            application/problem+json:
+              schema: {$ref: '../components/schemas.yaml#/ProblemDetails'}
+        '415': {$ref: '../components/responses.yaml#/UnsupportedMediaType'}
+        '500': {$ref: '../components/responses.yaml#/InternalServerError'}
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      summary: Đăng xuất và thu hồi phiên hiện tại
+      description: Thu hồi refresh token của phiên hiện tại. Access token hết hiệu lực tự nhiên theo exp; nếu cần thu hồi tức thì, server phải có denylist access token.
+      security:
+      - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              additionalProperties: false
+              properties:
+                refresh_token: {type: string, minLength: 32, writeOnly: true}
+      responses:
+        '204': {description: Phiên đã bị thu hồi; không có response body.}
+        '400': {$ref: '../components/responses.yaml#/BadRequest'}
+        '401': {description: Access token không hợp lệ hoặc hết hạn.}
+        '404': {description: Refresh token không thuộc phiên người dùng hiện tại hoặc đã không còn hiệu lực.}
+        '415': {$ref: '../components/responses.yaml#/UnsupportedMediaType'}
+        '500': {$ref: '../components/responses.yaml#/InternalServerError'}

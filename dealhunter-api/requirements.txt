@@ -1,3 +1,4 @@
+# Python version: 3.14.3
 Flask
 Flask-SQLAlchemy
 Flask-Migrate
