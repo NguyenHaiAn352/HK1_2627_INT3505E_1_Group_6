@@ -25,6 +25,10 @@ class RefreshToken(db.Model):
     token_hash: Mapped[str] = mapped_column(
         String(255), nullable=False, unique=True, index=True
     )
+    family_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), nullable=False, index=True
+    )
+    replaced_by_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     expires_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False
     )

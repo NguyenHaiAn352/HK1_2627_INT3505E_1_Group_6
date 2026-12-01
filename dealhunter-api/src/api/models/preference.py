@@ -25,8 +25,8 @@ class UserPreference(db.Model):
         ForeignKey("platforms.id", ondelete="SET NULL"),
         nullable=True,
     )
-    keyword: Mapped[str] = mapped_column(String(255), nullable=False)
-    discount_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    keyword: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    discount_type: Mapped[str | None] = mapped_column(String(30), nullable=True)
     min_discount: Mapped[Decimal | None] = mapped_column(
         Numeric(12, 2), nullable=True
     )

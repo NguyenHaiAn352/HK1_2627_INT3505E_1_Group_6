@@ -6,13 +6,24 @@ from uuid import UUID
 
 from flask import current_app, has_app_context
 
-from api.exceptions import ErrorCode, problem_response
+from api.exceptions import ApiError, ErrorCode
 
 
 def ok(data, status=200, headers=None):
     response_headers = {"Content-Type": "application/json"}
     response_headers.update(headers or {})
     return data, status, response_headers
+
+
+def success_envelope(data, **metadata):
+    """Build the standard success envelope documented for catalog APIs."""
+    timestamp = datetime.now(timezone.utc).isoformat()
+    return {
+        "success": True,
+        "data": json_value(data),
+        "error": None,
+        "meta": {"timestamp": timestamp, **metadata},
+    }
 
 
 def service(name):
@@ -23,7 +34,7 @@ def service(name):
 
 
 def service_unavailable(name):
-    return problem_response(
+    raise ApiError(
         ErrorCode.SERVICE_UNAVAILABLE,
         f"Dịch vụ {name} chưa được cấu hình.",
     )
@@ -34,8 +45,8 @@ def invoke_service(service_name, method_name, **kwargs):
     adapter = service(service_name)
     method = getattr(adapter, method_name, None) if adapter is not None else None
     if not callable(method):
-        return None, service_unavailable(service_name)
-    return method(**kwargs), None
+        service_unavailable(service_name)
+    return method(**kwargs)
 
 
 def request_principal(user=None, token_info=None):
@@ -48,37 +59,44 @@ def request_principal(user=None, token_info=None):
     except (ImportError, RuntimeError):
         pass
 
-    claims = {}
+    token_claims = {}
     if isinstance(token_info, dict):
-        claims.update(token_info)
+        token_claims.update(token_info)
     if isinstance(context.get("token_info"), dict):
-        claims.update(context["token_info"])
+        token_claims.update(context["token_info"])
+    claims = dict(token_claims)
     if isinstance(user, dict):
         claims.update(user)
     if isinstance(context.get("user"), dict):
         claims.update(context["user"])
 
-    user_id = claims.get("sub") or claims.get("identity")
-    role = claims.get("role")
+    if token_claims.get("active") is False:
+        return None
+    user_id = token_claims.get("sub") or token_claims.get("identity")
+    if user_id is None:
+        user_id = claims.get("sub") or claims.get("identity")
+    role = token_claims.get("role", claims.get("role"))
     if user_id is None and isinstance(user, str):
         user_id = user
-    return {"id": str(user_id), "role": role, **claims} if user_id is not None else None
+    if user_id is None:
+        return None
+    principal = dict(claims)
+    principal.update(id=str(user_id), role=role)
+    return principal
 
 
 def require_principal(user=None, token_info=None):
     principal = request_principal(user, token_info)
     if principal is None:
-        return None, problem_response(ErrorCode.UNAUTHORIZED)
-    return principal, None
+        raise ApiError(ErrorCode.UNAUTHORIZED)
+    return principal
 
 
 def require_admin(user=None, token_info=None):
-    principal, error = require_principal(user, token_info)
-    if error:
-        return None, error
+    principal = require_principal(user, token_info)
     if principal.get("role") != "ADMIN":
-        return None, problem_response(ErrorCode.FORBIDDEN)
-    return principal, None
+        raise ApiError(ErrorCode.FORBIDDEN)
+    return principal
 
 
 def public_user(user):

@@ -1,83 +1,78 @@
-"""Voucher search endpoints backed by ``voucher_service``."""
+"""Voucher search and administrator endpoints."""
 
-from api.controllers.common import invoke_service, json_value, ok, require_admin
-from api.exceptions import ErrorCode, problem_response
+from api.controllers.common import invoke_service, ok, require_admin, success_envelope
+from api.exceptions import ApiError, ErrorCode
 
 
-def list_vouchers(platform_id=None, status=None, discount_type=None, keyword=None,
-                  expiry_from=None, limit=20, offset=0):
-    limit = min(max(int(limit), 1), 100)
-    offset = max(int(offset), 0)
-    rows, error = invoke_service(
-        "voucher_service", "list_vouchers",
+def list_vouchers(
+    platform_id=None,
+    status="ACTIVE",
+    discount_type=None,
+    q=None,
+    page=1,
+    page_size=20,
+):
+    page = max(int(page), 1)
+    page_size = min(max(int(page_size), 1), 100)
+    result = invoke_service(
+        "voucher_service",
+        "list_vouchers",
         platform_id=platform_id,
         status=status,
         discount_type=discount_type,
-        keyword=keyword.strip() if keyword else None,
-        expiry_from=expiry_from,
-        limit=limit,
-        offset=offset,
+        keyword=q.strip() if q else None,
+        page=page,
+        page_size=page_size,
     )
-    if error:
-        return error
-    if not isinstance(rows, list):
-        return problem_response(ErrorCode.INTERNAL_SERVER_ERROR, "Voucher service trả về danh sách không hợp lệ.")
-    return ok(json_value(rows))
+    if not isinstance(result, dict) or not isinstance(result.get("items"), list):
+        raise ApiError(ErrorCode.INTERNAL_SERVER_ERROR, "Voucher service returned an invalid list.")
+    return ok(
+        success_envelope(
+            result["items"],
+            page=result["page"],
+            page_size=result["page_size"],
+            total=result["total"],
+        )
+    )
 
 
 def get_voucher(voucher_id):
-    voucher, error = invoke_service("voucher_service", "get_voucher", voucher_id=voucher_id)
-    if error:
-        return error
+    voucher = invoke_service(
+        "voucher_service", "get_voucher", voucher_id=voucher_id
+    )
     if voucher is None:
-        return problem_response(ErrorCode.NOT_FOUND, "Không tìm thấy voucher.")
+        raise ApiError(ErrorCode.NOT_FOUND, "Voucher not found.")
     if not isinstance(voucher, dict):
-        return problem_response(ErrorCode.INTERNAL_SERVER_ERROR, "Voucher service trả về dữ liệu không hợp lệ.")
-    return ok(json_value(voucher))
+        raise ApiError(ErrorCode.INTERNAL_SERVER_ERROR, "Voucher service returned invalid data.")
+    return ok(success_envelope(voucher))
 
 
 def update_voucher(voucher_id, body, user=None, token_info=None):
-    principal, error = require_admin(user, token_info)
-    if error:
-        return error
-
-    voucher, error = invoke_service(
+    principal = require_admin(user, token_info)
+    voucher = invoke_service(
         "voucher_service",
         "update_voucher",
         voucher_id=voucher_id,
         updated_by=principal["id"],
         **body,
     )
-    if error:
-        return error
     if voucher is None:
-        return problem_response(ErrorCode.NOT_FOUND, "Không tìm thấy voucher.")
+        raise ApiError(ErrorCode.NOT_FOUND, "Voucher not found.")
     if not isinstance(voucher, dict):
-        return problem_response(
-            ErrorCode.INTERNAL_SERVER_ERROR,
-            "Voucher service returned an invalid updated voucher.",
-        )
-    return ok(json_value(voucher))
+        raise ApiError(ErrorCode.INTERNAL_SERVER_ERROR, "Voucher service returned invalid data.")
+    return ok(success_envelope(voucher))
 
 
 def deactivate_voucher(voucher_id, user=None, token_info=None):
-    principal, error = require_admin(user, token_info)
-    if error:
-        return error
-
-    voucher, error = invoke_service(
+    principal = require_admin(user, token_info)
+    voucher = invoke_service(
         "voucher_service",
         "deactivate_voucher",
         voucher_id=voucher_id,
         deactivated_by=principal["id"],
     )
-    if error:
-        return error
     if voucher is None:
-        return problem_response(ErrorCode.NOT_FOUND, "Không tìm thấy voucher.")
+        raise ApiError(ErrorCode.NOT_FOUND, "Voucher not found.")
     if not isinstance(voucher, dict):
-        return problem_response(
-            ErrorCode.INTERNAL_SERVER_ERROR,
-            "Voucher service returned an invalid deactivated voucher.",
-        )
-    return ok(json_value(voucher))
+        raise ApiError(ErrorCode.INTERNAL_SERVER_ERROR, "Voucher service returned invalid data.")
+    return ok(success_envelope(voucher))

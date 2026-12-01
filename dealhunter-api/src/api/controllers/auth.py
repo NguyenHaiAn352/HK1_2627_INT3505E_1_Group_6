@@ -10,7 +10,7 @@ from flask import current_app, has_app_context
 from flask_jwt_extended import decode_token
 
 from api.controllers.common import ok, public_user, require_principal, service, service_unavailable
-from api.exceptions import ApiError, ErrorCode, problem_response
+from api.exceptions import ApiError, ErrorCode
 
 
 _security_flask_app = None
@@ -36,7 +36,7 @@ def _token_pair(value):
 def register(body):
     auth = _auth_service()
     if auth is None or not callable(getattr(auth, "register", None)):
-        return service_unavailable("auth_service")
+        service_unavailable("auth_service")
     email = body["email"].strip().lower()
     user = auth.register(
         email=email,
@@ -46,13 +46,13 @@ def register(body):
     profile = public_user(user)
     if profile is None:
         raise ApiError(ErrorCode.INTERNAL_SERVER_ERROR, "Auth service trả về hồ sơ không hợp lệ.")
-    return ok(profile, 201, {"Location": f"/api/v1/users/{profile['id']}"})
+    return ok(profile, 201, {"Location": "/api/v1/users/me"})
 
 
 def login(body):
     auth = _auth_service()
     if auth is None or not callable(getattr(auth, "login", None)):
-        return service_unavailable("auth_service")
+        service_unavailable("auth_service")
     pair = auth.login(email=body["email"].strip().lower(), password=body["password"])
     return ok(_token_pair(pair))
 
@@ -60,20 +60,18 @@ def login(body):
 def refresh_tokens(body):
     auth = _auth_service()
     if auth is None or not callable(getattr(auth, "refresh", None)):
-        return service_unavailable("auth_service")
+        service_unavailable("auth_service")
     if body.get("grant_type") != "refresh_token":
-        return problem_response(ErrorCode.BAD_REQUEST, "grant_type phải là refresh_token.")
+        raise ApiError(ErrorCode.BAD_REQUEST, "grant_type phải là refresh_token.")
     pair = auth.refresh(refresh_token=body["refresh_token"])
     return ok(_token_pair(pair))
 
 
 def logout(body, user=None, token_info=None):
-    principal, error = require_principal(user, token_info)
-    if error:
-        return error
+    principal = require_principal(user, token_info)
     auth = _auth_service()
     if auth is None or not callable(getattr(auth, "logout", None)):
-        return service_unavailable("auth_service")
+        service_unavailable("auth_service")
     auth.logout(user_id=principal["id"], refresh_token=body["refresh_token"])
     return "", 204
 
@@ -93,13 +91,25 @@ def _decode_bearer_token(token):
         claims = decode_token(token)
     except Exception:
         return {"active": False}
+    if claims.get("type") != "access":
+        return {"active": False}
     subject = claims.get("sub")
     if not subject:
+        return {"active": False}
+    auth = service("auth_service")
+    if auth is None or not callable(getattr(auth, "current_user_for_access_token", None)):
+        return {"active": False}
+    try:
+        account = auth.current_user_for_access_token(subject)
+    except ApiError:
+        return {"active": False}
+    if account is None:
         return {"active": False}
     return {
         "active": True,
         "sub": str(subject),
-        "role": claims.get("role"),
+        # Read the live role so a demoted user cannot keep ADMIN access until expiry.
+        "role": account.role,
         "exp": claims.get("exp"),
         "iat": claims.get("iat"),
         "jti": claims.get("jti"),

@@ -4,6 +4,7 @@ import json
 import logging
 from uuid import uuid4
 
+from connexion.exceptions import ProblemException
 from werkzeug.exceptions import HTTPException
 
 from api.exceptions.error_codes import ErrorCode, HTTP_STATUS_TO_CODE
@@ -34,23 +35,15 @@ def _problem_headers(error, request_id):
     return headers
 
 
-def problem_response(code, detail=None, *, headers=None):
-    """Return a Connexion-compatible response tuple for a controller error."""
-    error = code if isinstance(code, ApiError) else ApiError(code, detail, headers=headers)
-    request_id, instance = _request_metadata()
-    return (
-        problem_document(error, request_id=request_id, instance=instance),
-        error.status,
-        _problem_headers(error, request_id),
-    )
-
-
 def _from_http_exception(error):
     status = getattr(error, "status_code", None) or getattr(error, "code", None)
     if not isinstance(status, int) or not 400 <= status <= 599:
         status = 500
     code = HTTP_STATUS_TO_CODE.get(status, ErrorCode.INTERNAL_SERVER_ERROR)
-    return ApiError(code)
+    # Connexion's validation problems contain useful, already-sanitized details
+    # such as "RequestBody is required". Preserve those while normalizing shape.
+    detail = error.detail if isinstance(error, ProblemException) else None
+    return ApiError(code, detail)
 
 
 def register_flask_error_handlers(app):

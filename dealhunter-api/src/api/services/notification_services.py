@@ -41,15 +41,38 @@ class NotificationService:
         ])
 
     def process_candidates(self, candidates):
-        """Process NEW_MATCH only, without committing the collector transaction."""
-        candidates = [c for c in candidates if c.notification_type == 'NEW_MATCH']
+        """Create deduplicated match and improvement alerts in the caller's transaction."""
         if not candidates:
             return 0
         preferences = self.preferences.find_active()
-        count = 0
+        rows = []
         for candidate in candidates:
             voucher = self.vouchers.find_by_id(candidate.voucher_id)
             if voucher is None:
                 raise LookupError(f'Voucher {candidate.voucher_id} does not exist.')
-            count += self.create_new_match_notifications(voucher, preferences=preferences)
-        return count
+            matching_users = find_matching_users(voucher, preferences)
+            if candidate.notification_type == "NEW_MATCH":
+                event_key = "NEW_MATCH"
+                title = "New voucher match"
+                message = f"Voucher {voucher.title} matches your preferences."
+            elif candidate.notification_type == "DEAL_IMPROVED":
+                event_key = f"DEAL_IMPROVED:{voucher.discount_version}"
+                title = "A deal improved"
+                message = f"Voucher {voucher.title} now has a better discount."
+            else:
+                continue
+            rows.extend(
+                {
+                    "user_id": user_id,
+                    "voucher_id": voucher.id,
+                    "notification_type": candidate.notification_type,
+                    "event_key": event_key,
+                    "old_discount_value": candidate.old_discount_value,
+                    "new_discount_value": candidate.new_discount_value,
+                    "title": title,
+                    "message": message,
+                    "is_read": False,
+                }
+                for user_id in matching_users
+            )
+        return self.repository.create_many(rows)
