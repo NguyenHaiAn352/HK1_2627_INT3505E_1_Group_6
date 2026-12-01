@@ -1,0 +1,282 @@
+ProblemDetails:
+  type: object
+  description: RFC 9457 Problem Details. status phải trùng mã HTTP trên status line.
+  required:
+  - type
+  - title
+  - status
+  properties:
+    type:
+      type: string
+      format: uri-reference
+      default: about:blank
+      description: URI định danh loại lỗi.
+    title:
+      type: string
+      description: Tiêu đề ngắn gọn mô tả nhóm lỗi.
+    status:
+      type: integer
+      minimum: 400
+      maximum: 599
+      description: HTTP status code; phải khớp status của response.
+    detail:
+      type: string
+      description: Thông tin cụ thể của lỗi, không chứa dữ liệu nhạy cảm.
+    instance:
+      type: string
+      format: uri-reference
+      description: URI xác định request bị lỗi (tùy chọn).
+    code:
+      type: string
+      description: Mã lỗi nghiệp vụ riêng của DealHunter (phần mở rộng RFC 9457).
+
+User:
+  type: object
+  description: Hồ sơ công khai; không bao giờ trả password hash, access token hoặc refresh token.
+  required: [id, email, role, created_at, updated_at]
+  properties:
+    id: {type: string, format: uuid, readOnly: true}
+    email: {type: string, format: email, maxLength: 254}
+    display_name: {type: string, maxLength: 100, nullable: true}
+    role: {type: string, enum: [USER, ADMIN], readOnly: true}
+    created_at: {type: string, format: date-time, readOnly: true}
+    updated_at: {type: string, format: date-time, readOnly: true}
+
+UserRegister:
+  type: object
+  additionalProperties: false
+  required: [email, password]
+  properties:
+    email: {type: string, format: email, maxLength: 254}
+    display_name: {type: string, minLength: 1, maxLength: 100}
+    password:
+      type: string
+      format: password
+      minLength: 12
+      maxLength: 128
+      writeOnly: true
+      description: Gửi qua TLS; server băm bằng Argon2id hoặc bcrypt và không lưu plaintext.
+
+UserUpdate:
+  type: object
+  additionalProperties: false
+  minProperties: 1
+  properties:
+    display_name: {type: string, minLength: 1, maxLength: 100, nullable: true}
+
+TokenPair:
+  type: object
+  description: Access JWT ngắn hạn và refresh token bí mật dạng opaque được xoay sau mỗi lần refresh.
+  required: [access_token, refresh_token, token_type, expires_in, refresh_expires_in]
+  properties:
+    access_token:
+      type: string
+      description: JWT ký bởi server, gửi trong Authorization Bearer; có sub, iat, exp, jti và role.
+    refresh_token:
+      type: string
+      description: Giá trị thô chỉ trả đúng một lần; server chỉ lưu SHA-256 hash cùng token family, thời hạn và trạng thái thu hồi.
+    token_type: {type: string, enum: [Bearer]}
+    expires_in: {type: integer, minimum: 1, description: Thời hạn access token tính bằng giây.}
+    refresh_expires_in: {type: integer, minimum: 1, description: Thời gian còn lại của refresh token tính bằng giây.}
+
+UserList:
+  type: object
+  required: [items, page, per_page, total]
+  properties:
+    items:
+      type: array
+      items: {$ref: '#/User'}
+    page: {type: integer, minimum: 1}
+    per_page: {type: integer, minimum: 1, maximum: 100}
+    total: {type: integer, minimum: 0}
+
+Platform:
+  type: object
+  description: Bảng platforms. external_merchant_id là trường tùy chọn chờ xác minh từ AccessTrade API.
+  required: [id, name, slug, status, created_at, updated_at]
+  properties:
+    id: {type: string, format: uuid, readOnly: true}
+    external_merchant_id: {type: string, maxLength: 100, nullable: true}
+    name: {type: string, maxLength: 255}
+    slug: {type: string, maxLength: 90}
+    logo_url: {type: string, nullable: true}
+    base_url: {type: string, nullable: true}
+    status: {type: string, maxLength: 20, default: ACTIVE}
+    created_at: {type: string, format: date-time, readOnly: true}
+    updated_at: {type: string, format: date-time, readOnly: true}
+
+Voucher:
+  type: object
+  description: |
+    Bảng vouchers. UNIQUE(platform_id, dedup_key) chống trùng khi đồng bộ.
+    Mỗi lần ưu đãi tăng thực sự, discount_version tăng thêm 1 và
+    hệ thống sinh event_key dạng DEAL_IMPROVED:{version}.
+    Các trường source_external_id, campaign_id, category_name,
+    percentage_used được để nullable đến khi xác minh AccessTrade API.
+  required:
+  - id
+  - platform_id
+  - dedup_key
+  - title
+  - discount_type
+  - status
+  - discount_version
+  - created_at
+  - updated_at
+  properties:
+    id: {type: string, format: uuid, readOnly: true}
+    platform_id: {type: string, format: uuid}
+    dedup_key: {type: string, maxLength: 128}
+    source_external_id: {type: string, maxLength: 100, nullable: true}
+    campaign_id: {type: string, maxLength: 100, nullable: true}
+    code: {type: string, maxLength: 100, nullable: true}
+    normalized_code: {type: string, maxLength: 100, nullable: true}
+    title: {type: string, maxLength: 255}
+    description: {type: string, nullable: true}
+    category_name: {type: string, maxLength: 100, nullable: true}
+    discount_type: {type: string, maxLength: 30}
+    discount_value: {type: number, multipleOf: 0.01, nullable: true}
+    min_order_value: {type: number, multipleOf: 0.01, nullable: true}
+    max_discount: {type: number, multipleOf: 0.01, nullable: true}
+    percentage_used: {type: integer, nullable: true}
+    start_date: {type: string, format: date-time, nullable: true}
+    expiry_date: {type: string, format: date-time, nullable: true}
+    source_url: {type: string, nullable: true}
+    image_url: {type: string, nullable: true}
+    status: {type: string, maxLength: 20, default: ACTIVE}
+    discount_version: {type: integer, minimum: 0, default: 0}
+    last_verified_at: {type: string, format: date-time, nullable: true}
+    created_at: {type: string, format: date-time, readOnly: true}
+    updated_at: {type: string, format: date-time, readOnly: true}
+
+PreferenceFields:
+  type: object
+  properties:
+    platform_id:
+      type: string
+      format: uuid
+      nullable: true
+      description: null hoặc bỏ trống nghĩa là áp dụng tất cả sàn.
+    keyword: {type: string, maxLength: 100, nullable: true}
+    discount_type: {type: string, maxLength: 30, nullable: true}
+    min_discount: {type: number, multipleOf: 0.01, nullable: true}
+    max_min_order_value: {type: number, multipleOf: 0.01, nullable: true}
+    is_active: {type: boolean, default: true}
+
+UserPreference:
+  description: user_id là tài khoản sở hữu, được xác định từ access token và chỉ đọc với client.
+  allOf:
+  - $ref: '#/PreferenceFields'
+  - type: object
+    required: [id, user_id, is_active, created_at, updated_at]
+    properties:
+      id: {type: string, format: uuid, readOnly: true}
+      user_id: {type: string, format: uuid, readOnly: true}
+      created_at: {type: string, format: date-time, readOnly: true}
+      updated_at: {type: string, format: date-time, readOnly: true}
+
+PreferenceCreate:
+  type: object
+  additionalProperties: false
+  minProperties: 1
+  description: user_id được suy ra từ access token, không nhận từ request body.
+  properties:
+    platform_id: {type: string, format: uuid, nullable: true}
+    keyword: {type: string, maxLength: 100, nullable: true}
+    discount_type: {type: string, maxLength: 30, nullable: true}
+    min_discount: {type: number, multipleOf: 0.01, nullable: true}
+    max_min_order_value: {type: number, multipleOf: 0.01, nullable: true}
+    is_active: {type: boolean, default: true}
+
+PreferenceUpdate:
+  type: object
+  additionalProperties: false
+  minProperties: 1
+  description: Chỉ gửi các trường cần thay đổi (PATCH); không nhận user_id từ client.
+  properties:
+    platform_id: {type: string, format: uuid, nullable: true}
+    keyword: {type: string, maxLength: 100, nullable: true}
+    discount_type: {type: string, maxLength: 30, nullable: true}
+    min_discount: {type: number, multipleOf: 0.01, nullable: true}
+    max_min_order_value: {type: number, multipleOf: 0.01, nullable: true}
+    is_active: {type: boolean}
+
+SavedVoucher:
+  type: object
+  description: Bảng user_saved_vouchers. UNIQUE(user_id, voucher_id).
+  required: [id, user_id, voucher_id, created_at]
+  properties:
+    id: {type: string, format: uuid, readOnly: true}
+    user_id: {type: string, format: uuid}
+    voucher_id: {type: string, format: uuid}
+    created_at: {type: string, format: date-time, readOnly: true}
+
+SavedVoucherCreate:
+  type: object
+  required: [user_id, voucher_id]
+  properties:
+    user_id: {type: string, format: uuid}
+    voucher_id: {type: string, format: uuid}
+
+Notification:
+  type: object
+  description: |
+    Bảng notifications. UNIQUE(user_id, voucher_id, event_key).
+    Với ưu đãi được nâng cấp, event_key có dạng DEAL_IMPROVED:{version}.
+  required:
+  - id
+  - user_id
+  - voucher_id
+  - notification_type
+  - event_key
+  - title
+  - message
+  - is_read
+  - created_at
+  properties:
+    id: {type: string, format: uuid, readOnly: true}
+    user_id: {type: string, format: uuid}
+    voucher_id: {type: string, format: uuid}
+    notification_type: {type: string, maxLength: 30}
+    event_key: {type: string, maxLength: 150}
+    old_discount_value: {type: number, multipleOf: 0.01, nullable: true}
+    new_discount_value: {type: number, multipleOf: 0.01, nullable: true}
+    title: {type: string, maxLength: 255}
+    message: {type: string}
+    is_read: {type: boolean, default: false}
+    created_at: {type: string, format: date-time, readOnly: true}
+
+CollectionRun:
+  type: object
+  description: Bảng collection_runs; platform_id nullable tương ứng tất cả sàn.
+  required:
+  - id
+  - source_type
+  - triggered_by
+  - status
+  - total_fetched
+  - inserted_count
+  - updated_count
+  - started_at
+  properties:
+    id: {type: string, format: uuid, readOnly: true}
+    platform_id: {type: string, format: uuid, nullable: true}
+    source_type: {type: string, maxLength: 30, default: ACCESSTRADE}
+    triggered_by: {type: string, maxLength: 30}
+    status: {type: string, maxLength: 20}
+    total_fetched: {type: integer, minimum: 0, default: 0}
+    inserted_count: {type: integer, minimum: 0, default: 0}
+    updated_count: {type: integer, minimum: 0, default: 0}
+    error_message: {type: string, nullable: true}
+    started_at: {type: string, format: date-time, readOnly: true}
+    finished_at: {type: string, format: date-time, nullable: true, readOnly: true}
+
+CollectionRunCreate:
+  type: object
+  description: Yêu cầu thực hiện đồng bộ thủ công; source_type mặc định ACCESSTRADE.
+  properties:
+    platform_id:
+      type: string
+      format: uuid
+      nullable: true
+      description: null hoặc bỏ trống để đồng bộ mọi sàn.

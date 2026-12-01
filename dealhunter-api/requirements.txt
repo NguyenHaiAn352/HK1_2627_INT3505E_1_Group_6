@@ -1,7 +1,10 @@
-Flask
-Flask-SQLAlchemy
-Flask-Migrate
-Flask-JWT-Extended
+# Python version: 3.14.3
+# Spectral CLI is a Node.js dependency; see openapi/package.json.
+Flask>=3.0,<4.0
+Flask-SQLAlchemy>=3.1,<4.0
+Flask-Migrate>=4.0,<5.0
+SQLAlchemy>=2.0,<3.0
+Flask-JWT-Extended>=4.6,<5.0
 Flask-SeaSurf
 psycopg2-binary
 redis
@@ -9,3 +12,5 @@ celery
 gunicorn
 flasgger
 python-dotenv
+connexion[flask,uvicorn]>=3.3,<4
+requests>=2.31,<3.0

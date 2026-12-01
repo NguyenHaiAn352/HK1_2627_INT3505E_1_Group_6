@@ -1,0 +1,122 @@
+paths:
+  /collection-runs:
+    get:
+      tags: [CollectionRuns]
+      operationId: listCollectionRuns
+      summary: Xem nhật ký các phiên đồng bộ
+      parameters:
+      - name: platform_id
+        in: query
+        schema: {type: string, format: uuid}
+        example: 550e8400-e29b-41d4-a716-446655440001
+      - name: status
+        in: query
+        schema: {type: string, maxLength: 20}
+        example: ACTIVE
+      responses:
+        '200':
+          description: Danh sách các lần đồng bộ.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '../components/schemas.yaml#/CollectionRun'}
+              example:
+              - id: 550e8400-e29b-41d4-a716-446655440006
+                platform_id: 550e8400-e29b-41d4-a716-446655440001
+                source_type: ACCESSTRADE
+                triggered_by: MANUAL
+                status: COMPLETED
+                total_fetched: 150
+                inserted_count: 20
+                updated_count: 40
+                error_message:
+                started_at: '2026-11-23T09:00:00+07:00'
+                finished_at: '2026-11-23T09:05:00+07:00'
+        '400': {$ref: '../components/responses.yaml#/BadRequest'}
+        '500':
+          $ref: '../components/responses.yaml#/InternalServerError'
+    post:
+      tags: [CollectionRuns]
+      operationId: triggerCollectionRun
+      summary: Kích hoạt đồng bộ thủ công qua Celery
+      description: |
+        Tạo một phiên đồng bộ và đưa job vào Redis/Celery.
+        platform_id bằng null hoặc bỏ trống nghĩa là đồng bộ tất cả sàn.
+        Công việc được thực hiện bất đồng bộ; 202 không có nghĩa đã hoàn tất.
+        Nếu Redis/Celery tạm thời không thể nhận yêu cầu, trả 503 thay vì 202.
+        Nếu platform_id tham chiếu sàn không tồn tại, trả 404.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '../components/schemas.yaml#/CollectionRunCreate'}
+            example:
+              platform_id: 550e8400-e29b-41d4-a716-446655440001
+        description: 'Gửi Content-Type: application/json. JSON sai cú pháp trả 400; kiểu dữ liệu/giá trị vi phạm
+          quy tắc nghiệp vụ trả 422 nếu endpoint có khai báo.'
+      responses:
+        '202':
+          description: 202 Accepted. Tác vụ đã được tiếp nhận; chưa đảm bảo đã hoàn tất.
+          content:
+            application/json:
+              schema: {$ref: '../components/schemas.yaml#/CollectionRun'}
+              example:
+                id: 550e8400-e29b-41d4-a716-446655440006
+                platform_id: 550e8400-e29b-41d4-a716-446655440001
+                source_type: ACCESSTRADE
+                triggered_by: MANUAL
+                status: QUEUED
+                total_fetched: 0
+                inserted_count: 0
+                updated_count: 0
+                error_message:
+                started_at: '2026-11-23T09:00:00+07:00'
+                finished_at:
+          headers:
+            Location:
+              description: URI kiểm tra trạng thái tác vụ, ví dụ /api/v1/collection-runs/{run_id}.
+              schema:
+                type: string
+                format: uri-reference
+              example: /api/v1/collection-runs/550e8400-e29b-41d4-a716-446655440006
+        '400': {$ref: '../components/responses.yaml#/BadRequest'}
+        '404': {$ref: '../components/responses.yaml#/NotFound'}
+        '415':
+          $ref: '../components/responses.yaml#/UnsupportedMediaType'
+        '500':
+          $ref: '../components/responses.yaml#/InternalServerError'
+        '503':
+          $ref: '../components/responses.yaml#/ServiceUnavailable'
+
+  /collection-runs/{run_id}:
+    get:
+      tags: [CollectionRuns]
+      operationId: getCollectionRun
+      summary: Xem trạng thái và số liệu phiên đồng bộ
+      parameters:
+      - $ref: '../components/parameters.yaml#/RunId'
+      responses:
+        '200':
+          description: Chi tiết phiên đồng bộ.
+          content:
+            application/json:
+              schema: {$ref: '../components/schemas.yaml#/CollectionRun'}
+              example:
+                id: 550e8400-e29b-41d4-a716-446655440006
+                platform_id: 550e8400-e29b-41d4-a716-446655440001
+                source_type: ACCESSTRADE
+                triggered_by: MANUAL
+                status: COMPLETED
+                total_fetched: 150
+                inserted_count: 20
+                updated_count: 40
+                error_message:
+                started_at: '2026-11-23T09:00:00+07:00'
+                finished_at: '2026-11-23T09:05:00+07:00'
+        '400':
+          $ref: '../components/responses.yaml#/BadRequest'
+        '404': {$ref: '../components/responses.yaml#/NotFound'}
+        '500':
+          $ref: '../components/responses.yaml#/InternalServerError'
+

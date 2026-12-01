@@ -1,0 +1,8 @@
+.venv
+openapi/node_modules/
+openapi/package-lock.json
+openapi/package.json
+.env
+openapi/commponents
+openapi/paths
+*.pyc

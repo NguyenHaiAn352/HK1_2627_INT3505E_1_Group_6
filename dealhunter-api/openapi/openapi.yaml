@@ -8,82 +8,28 @@ info:
 servers:
   - url: /api/v1
 tags:
-  - name: Auth
-    description: Xác thực và quản lý phiên đăng nhập.
-  - name: Platforms
-    description: Danh mục sàn thương mại điện tử.
-  - name: Vouchers
-    description: Tìm kiếm và xem voucher đã đồng bộ.
-  - name: Preferences
-    description: Bộ tiêu chí săn voucher cá nhân hóa.
-  - name: SavedVouchers
-    description: Voucher đã lưu của người dùng.
-  - name: Notifications
-    description: Thông báo trong ứng dụng về deal mới hoặc được nâng cấp.
-  - name: CollectionRuns
-    description: Lịch sử và kích hoạt phiên đồng bộ từ AccessTrade.
+- name: Platforms
+  description: Danh mục sàn thương mại điện tử.
+- name: Vouchers
+  description: Tìm kiếm và xem voucher đã đồng bộ.
+- name: Preferences
+  description: Bộ tiêu chí săn voucher cá nhân hóa.
+- name: SavedVouchers
+  description: Voucher đã lưu của người dùng.
+- name: Notifications
+  description: Thông báo trong ứng dụng về deal mới hoặc được nâng cấp.
+- name: CollectionRuns
+  description: Lịch sử và kích hoạt phiên đồng bộ từ AccessTrade.
+- name: Auth
+  description: Register, log in, refresh tokens, and log out.
+- name: Users
+  description: User profiles and user listing.
 
 paths:
-  /auth/login:
-    post:
-      tags: [Auth]
-      operationId: login
-      summary: Đăng nhập bằng email và mật khẩu
-      description: Endpoint công khai; không yêu cầu access token.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [email, password]
-              additionalProperties: false
-              properties:
-                email:
-                  type: string
-                  format: email
-                  maxLength: 254
-                  example: user@example.com
-                password:
-                  type: string
-                  format: password
-                  minLength: 1
-                  writeOnly: true
-      responses:
-        "200":
-          description: Đăng nhập thành công; cấp access token và refresh token.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [access_token, refresh_token, token_type]
-                properties:
-                  access_token:
-                    type: string
-                    description: JWT dùng trong header Authorization của các request cần xác thực.
-                  refresh_token:
-                    type: string
-                    description: Token dùng để làm mới phiên đăng nhập.
-                  token_type:
-                    type: string
-                    example: Bearer
-                  expires_in:
-                    type: integer
-                    format: int32
-                    description: Thời hạn access token tính bằng giây.
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "415":
-          $ref: "#/components/responses/UnsupportedMediaType"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
   /platforms:
     get:
       tags: [Platforms]
-      operationId: listPlatforms
+      operationId: api.controllers.catalog.list_platforms
       summary: Liệt kê các sàn thương mại điện tử
       parameters:
         - name: status
@@ -97,9 +43,10 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items: { $ref: "#/components/schemas/Platform" }
+                $ref: '#/components/schemas/PlatformListEnvelope'
               example:
+                success: true
+                data:
                 - id: 550e8400-e29b-41d4-a716-446655440001
                   external_merchant_id:
                   name: Shopee
@@ -107,16 +54,41 @@ paths:
                   logo_url: https://example.com/shopee.png
                   base_url: https://shopee.vn
                   status: ACTIVE
-                  created_at: "2026-11-23T09:00:00+07:00"
-                  updated_at: "2026-11-23T09:00:00+07:00"
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "500":
-          $ref: "#/components/responses/InternalServerError"
+                  created_at: '2026-11-23T09:00:00Z'
+                  updated_at: '2026-11-23T09:00:00Z'
+                error:
+                meta:
+                  timestamp: '2026-11-23T09:00:00Z'
+        '400': {$ref: '#/components/responses/ApiError'}
+        '500': {$ref: '#/components/responses/ApiError'}
+    post:
+      tags: [Platforms]
+      operationId: api.controllers.catalog.create_platform
+      summary: Tạo sàn thương mại điện tử (Admin)
+      security:
+      - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PlatformCreate'}
+      responses:
+        '201':
+          description: Sàn đã được tạo.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PlatformEnvelope'}
+        '400': {$ref: '#/components/responses/ApiError'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '415': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
 
   /platforms/{platform_id}:
     get:
       tags: [Platforms]
-      operationId: getPlatform
+      operationId: api.controllers.catalog.get_platform
       summary: Xem chi tiết sàn
       parameters:
         - $ref: "#/components/parameters/PlatformId"
@@ -125,104 +97,131 @@ paths:
           description: Thông tin sàn.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Platform" }
+              schema: {$ref: '#/components/schemas/PlatformEnvelope'}
               example:
-                id: 550e8400-e29b-41d4-a716-446655440001
-                external_merchant_id:
-                name: Shopee
-                slug: shopee
-                logo_url: https://example.com/shopee.png
-                base_url: https://shopee.vn
-                status: ACTIVE
-                created_at: "2026-11-23T09:00:00+07:00"
-                updated_at: "2026-11-23T09:00:00+07:00"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "404": { $ref: "#/components/responses/NotFound" }
-        "500":
-          $ref: "#/components/responses/InternalServerError"
+                success: true
+                data:
+                  id: 550e8400-e29b-41d4-a716-446655440001
+                  external_merchant_id:
+                  name: Shopee
+                  slug: shopee
+                  logo_url: https://example.com/shopee.png
+                  base_url: https://shopee.vn
+                  status: ACTIVE
+                  created_at: '2026-11-23T09:00:00Z'
+                  updated_at: '2026-11-23T09:00:00Z'
+                error:
+                meta:
+                  timestamp: '2026-11-23T09:00:00Z'
+        '400':
+          $ref: '#/components/responses/ApiError'
+        '404': {$ref: '#/components/responses/ApiError'}
+        '500': {$ref: '#/components/responses/ApiError'}
+    patch:
+      tags: [Platforms]
+      operationId: api.controllers.catalog.update_platform
+      summary: Cập nhật thông tin sàn (Admin)
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/PlatformId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PlatformPatch'}
+      responses:
+        '200':
+          description: Sàn đã được cập nhật.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PlatformEnvelope'}
+        '400': {$ref: '#/components/responses/ApiError'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '415': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
 
   /vouchers:
     get:
       tags: [Vouchers]
-      operationId: listVouchers
+      operationId: api.controllers.vouchers.list_vouchers
       summary: Tìm kiếm và lọc voucher
       description: |
         Hỗ trợ tìm theo tên/mã, sàn, loại giảm giá và trạng thái.
         Database tối ưu bằng các chỉ mục (status, platform_id, expiry_date)
         và (normalized_code).
       parameters:
-        - name: platform_id
-          in: query
-          schema: { type: string, format: uuid }
-          example: 550e8400-e29b-41d4-a716-446655440001
-        - name: status
-          in: query
-          schema: { type: string, maxLength: 20 }
-          example: ACTIVE
-        - name: discount_type
-          in: query
-          schema: { type: string, maxLength: 30 }
-          example: FIXED
-        - name: keyword
-          in: query
-          description: Từ khóa trong title hoặc mã voucher.
-          schema: { type: string }
-          example: điện thoại
-        - name: expiry_from
-          in: query
-          description: Chỉ lấy voucher hết hạn không trước thời điểm này.
-          schema: { type: string, format: date-time }
-          example: "2026-11-23T00:00:00+07:00"
-        - name: limit
-          in: query
-          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
-          example: 20
-        - name: offset
-          in: query
-          schema: { type: integer, minimum: 0, default: 0 }
-          example: 0
+      - name: platform_id
+        in: query
+        schema: {type: string, format: uuid}
+        example: 550e8400-e29b-41d4-a716-446655440001
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum: [ACTIVE, EXPIRED, INACTIVE, ALL]
+          default: ACTIVE
+        example: ACTIVE
+      - name: discount_type
+        in: query
+        schema:
+          type: string
+          enum: [FIXED_AMOUNT, PERCENTAGE, FREE_SHIPPING]
+        example: FIXED_AMOUNT
+      - name: q
+        in: query
+        description: Tìm trong title hoặc code.
+        schema: {type: string}
+        example: điện thoại
+      - name: page
+        in: query
+        schema: {type: integer, minimum: 1, default: 1}
+        example: 1
+      - name: page_size
+        in: query
+        schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+        example: 20
       responses:
         "200":
           description: Danh sách voucher phù hợp.
           content:
             application/json:
               schema:
-                type: array
-                items: { $ref: "#/components/schemas/Voucher" }
+                $ref: '#/components/schemas/VoucherListEnvelope'
               example:
+                success: true
+                data:
                 - id: 550e8400-e29b-41d4-a716-446655440002
                   platform_id: 550e8400-e29b-41d4-a716-446655440001
-                  dedup_key: shopee-SALE50
-                  source_external_id:
-                  campaign_id:
+                  dedup_key: ext:AT-SALE50
+                  source_external_id: AT-SALE50
                   code: SALE50
                   normalized_code: SALE50
                   title: Giảm 50.000đ cho đơn từ 200.000đ
                   description: Ưu đãi áp dụng trong thời gian chương trình.
-                  category_name:
-                  discount_type: FIXED
-                  discount_value: 50000.0
-                  min_order_value: 200000.0
-                  max_discount: 50000.0
-                  percentage_used:
-                  start_date: "2026-11-20T00:00:00+07:00"
-                  expiry_date: "2026-12-31T23:59:59+07:00"
-                  source_url: https://example.com/deals/SALE50
-                  image_url:
+                  discount_type: FIXED_AMOUNT
+                  discount_value: 50000.00
+                  min_order_value: 200000.00
+                  max_discount:
                   status: ACTIVE
                   discount_version: 1
-                  last_verified_at: "2026-11-23T09:00:00+07:00"
-                  created_at: "2026-11-23T09:00:00+07:00"
-                  updated_at: "2026-11-23T09:00:00+07:00"
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "500":
-          $ref: "#/components/responses/InternalServerError"
+                error:
+                meta:
+                  timestamp: '2026-11-23T09:00:00Z'
+                  page: 1
+                  page_size: 20
+                  total: 1
+        '400': {$ref: '#/components/responses/ApiError'}
+        '500':
+          $ref: '#/components/responses/ApiError'
 
   /vouchers/{voucher_id}:
     get:
       tags: [Vouchers]
-      operationId: getVoucher
+      operationId: api.controllers.vouchers.get_voucher
       summary: Xem chi tiết voucher
       parameters:
         - $ref: "#/components/parameters/VoucherId"
@@ -231,53 +230,122 @@ paths:
           description: Chi tiết voucher.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Voucher" }
+              schema: {$ref: '#/components/schemas/VoucherEnvelope'}
               example:
-                id: 550e8400-e29b-41d4-a716-446655440002
-                platform_id: 550e8400-e29b-41d4-a716-446655440001
-                dedup_key: shopee-SALE50
-                source_external_id:
-                campaign_id:
-                code: SALE50
-                normalized_code: SALE50
-                title: Giảm 50.000đ cho đơn từ 200.000đ
-                description: Ưu đãi áp dụng trong thời gian chương trình.
-                category_name:
-                discount_type: FIXED
-                discount_value: 50000.0
-                min_order_value: 200000.0
-                max_discount: 50000.0
-                percentage_used:
-                start_date: "2026-11-20T00:00:00+07:00"
-                expiry_date: "2026-12-31T23:59:59+07:00"
-                source_url: https://example.com/deals/SALE50
-                image_url:
-                status: ACTIVE
-                discount_version: 1
-                last_verified_at: "2026-11-23T09:00:00+07:00"
-                created_at: "2026-11-23T09:00:00+07:00"
-                updated_at: "2026-11-23T09:00:00+07:00"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "404": { $ref: "#/components/responses/NotFound" }
-        "500":
-          $ref: "#/components/responses/InternalServerError"
+                success: true
+                data:
+                  id: 550e8400-e29b-41d4-a716-446655440002
+                  platform_id: 550e8400-e29b-41d4-a716-446655440001
+                  dedup_key: ext:AT-SALE50
+                  source_external_id: AT-SALE50
+                  code: SALE50
+                  normalized_code: SALE50
+                  title: Giảm 50.000đ cho đơn từ 200.000đ
+                  description: Ưu đãi áp dụng trong thời gian chương trình.
+                  discount_type: FIXED_AMOUNT
+                  discount_value: 50000.00
+                  min_order_value: 200000.00
+                  status: ACTIVE
+                  discount_version: 1
+                error:
+                meta:
+                  timestamp: '2026-11-23T09:00:00Z'
+        '400':
+          $ref: '#/components/responses/ApiError'
+        '404': {$ref: '#/components/responses/ApiError'}
+        '500':
+          $ref: '#/components/responses/ApiError'
+    patch:
+      tags: [Vouchers]
+      operationId: api.controllers.vouchers.update_voucher
+      summary: Cập nhật voucher (Admin)
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/VoucherId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/VoucherPatch'}
+      responses:
+        '200':
+          description: Voucher đã được cập nhật.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/VoucherEnvelope'}
+        '400': {$ref: '#/components/responses/ApiError'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '409': {$ref: '#/components/responses/ApiError'}
+        '415': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/ApiError'}
+    delete:
+      tags: [Vouchers]
+      operationId: api.controllers.vouchers.deactivate_voucher
+      summary: Vô hiệu hóa mềm voucher (Admin)
+      description: Chuyển status thành INACTIVE; không xóa dữ liệu vật lý.
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/VoucherId'
+      responses:
+        '200':
+          description: Voucher đã được vô hiệu hóa.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/VoucherEnvelope'}
+        '400': {$ref: '#/components/responses/ApiError'}
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '404': {$ref: '#/components/responses/ApiError'}
+
+  /collection-jobs/sync-now:
+    post:
+      tags: [CollectionRuns]
+      operationId: api.controllers.collection_runs.sync_access_trade_now
+      summary: Thu thập và đồng bộ AccessTrade ngay (Admin)
+      description: Chạy trực tiếp collector, normalizer và PostgreSQL upsert trong request.
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          description: Đồng bộ hoàn tất.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SyncNowEnvelope'}
+              example:
+                success: true
+                data:
+                  collection_run_id: 550e8400-e29b-41d4-a716-446655440006
+                  total_fetched: 150
+                  inserted_count: 20
+                  updated_count: 40
+                  skipped_count: 90
+                error:
+                meta:
+                  timestamp: '2026-11-23T09:05:00Z'
+        '401': {$ref: '#/components/responses/ApiError'}
+        '403': {$ref: '#/components/responses/ApiError'}
+        '500': {$ref: '#/components/responses/ApiError'}
+        '502': {$ref: '#/components/responses/ApiError'}
 
   /preferences:
     get:
       tags: [Preferences]
-      operationId: listPreferences
+      operationId: api.controllers.preferences.list_preferences
       security:
-        - BearerAuth: []
+      - BearerAuth: []
       summary: Lấy các bộ tiêu chí săn mã của người dùng
       parameters:
-        - $ref: "#/components/parameters/UserIdQuery"
-        - name: is_active
-          in: query
-          schema: { type: boolean }
-          example: true
+      - name: is_active
+        in: query
+        schema: {type: boolean}
+        example: true
       responses:
-        "200":
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '200':
           description: Danh sách tiêu chí.
           content:
             application/json:
@@ -300,9 +368,9 @@ paths:
           $ref: "#/components/responses/InternalServerError"
     post:
       tags: [Preferences]
-      operationId: createPreference
+      operationId: api.controllers.preferences.create_preference
       security:
-        - BearerAuth: []
+      - BearerAuth: []
       summary: Tạo bộ tiêu chí săn mã
       requestBody:
         required: true
@@ -310,7 +378,6 @@ paths:
           application/json:
             schema: { $ref: "#/components/schemas/PreferenceCreate" }
             example:
-              user_id: 550e8400-e29b-41d4-a716-446655440000
               platform_id: 550e8400-e29b-41d4-a716-446655440001
               keyword: điện thoại
               discount_type: FIXED
@@ -321,7 +388,8 @@ paths:
           "Gửi Content-Type: application/json. JSON sai cú pháp trả 400; kiểu dữ liệu/giá trị vi phạm
           quy tắc nghiệp vụ trả 422 nếu endpoint có khai báo."
       responses:
-        "201":
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '201':
           description: 201 Created. Tài nguyên mới đã được tạo.
           content:
             application/json:
@@ -356,14 +424,15 @@ paths:
   /preferences/{preference_id}:
     get:
       tags: [Preferences]
-      operationId: getPreference
+      operationId: api.controllers.preferences.get_preference
       security:
-        - BearerAuth: []
+      - BearerAuth: []
       summary: Xem chi tiết tiêu chí săn mã
       parameters:
         - $ref: "#/components/parameters/PreferenceId"
       responses:
-        "200":
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '200':
           description: Thông tin tiêu chí.
           content:
             application/json:
@@ -386,9 +455,9 @@ paths:
           $ref: "#/components/responses/InternalServerError"
     patch:
       tags: [Preferences]
-      operationId: updatePreference
+      operationId: api.controllers.preferences.update_preference
       security:
-        - BearerAuth: []
+      - BearerAuth: []
       summary: Cập nhật hoặc bật/tắt tiêu chí săn mã
       parameters:
         - $ref: "#/components/parameters/PreferenceId"
@@ -404,7 +473,8 @@ paths:
           "Gửi Content-Type: application/json. JSON sai cú pháp trả 400; kiểu dữ liệu/giá trị vi phạm
           quy tắc nghiệp vụ trả 422 nếu endpoint có khai báo."
       responses:
-        "200":
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '200':
           description: Tiêu chí sau khi cập nhật.
           content:
             application/json:
@@ -430,31 +500,31 @@ paths:
           $ref: "#/components/responses/InternalServerError"
     delete:
       tags: [Preferences]
-      operationId: deletePreference
+      operationId: api.controllers.preferences.delete_preference
       security:
-        - BearerAuth: []
+      - BearerAuth: []
       summary: Xóa tiêu chí săn mã
       parameters:
         - $ref: "#/components/parameters/PreferenceId"
       responses:
-        "204": { description: Đã xóa; không có response body. }
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "404": { $ref: "#/components/responses/NotFound" }
-        "500":
-          $ref: "#/components/responses/InternalServerError"
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '204': {description: Đã xóa; không có response body.}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500':
+          $ref: '#/components/responses/InternalServerError'
 
   /saved-vouchers:
     get:
       tags: [SavedVouchers]
-      operationId: listSavedVouchers
+      operationId: api.controllers.saved_vouchers.list_saved_vouchers
       security:
-        - BearerAuth: []
+      - BearerAuth: []
       summary: Lấy danh sách voucher đã lưu
-      parameters:
-        - $ref: "#/components/parameters/UserIdQuery"
       responses:
-        "200":
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '200':
           description: Danh sách voucher đã lưu.
           content:
             application/json:
@@ -473,9 +543,9 @@ paths:
           $ref: "#/components/responses/InternalServerError"
     post:
       tags: [SavedVouchers]
-      operationId: saveVoucher
+      operationId: api.controllers.saved_vouchers.save_voucher
       security:
-        - BearerAuth: []
+      - BearerAuth: []
       summary: Lưu một voucher
       description: Một người dùng không được lưu trùng voucher (UNIQUE user_id, voucher_id).
       requestBody:
@@ -484,13 +554,13 @@ paths:
           application/json:
             schema: { $ref: "#/components/schemas/SavedVoucherCreate" }
             example:
-              user_id: 550e8400-e29b-41d4-a716-446655440000
               voucher_id: 550e8400-e29b-41d4-a716-446655440002
         description:
           "Gửi Content-Type: application/json. JSON sai cú pháp trả 400; kiểu dữ liệu/giá trị vi phạm
           quy tắc nghiệp vụ trả 422 nếu endpoint có khai báo."
       responses:
-        "201":
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '201':
           description: 201 Created. Tài nguyên mới đã được tạo.
           content:
             application/json:
@@ -520,39 +590,40 @@ paths:
   /saved-vouchers/{saved_voucher_id}:
     delete:
       tags: [SavedVouchers]
-      operationId: unsaveVoucher
+      operationId: api.controllers.saved_vouchers.unsave_voucher
       security:
-        - BearerAuth: []
+      - BearerAuth: []
       summary: Bỏ lưu voucher
       parameters:
         - $ref: "#/components/parameters/SavedVoucherId"
       responses:
-        "204": { description: Đã bỏ lưu; không có response body. }
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "404": { $ref: "#/components/responses/NotFound" }
-        "500":
-          $ref: "#/components/responses/InternalServerError"
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '204': {description: Đã bỏ lưu; không có response body.}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500':
+          $ref: '#/components/responses/InternalServerError'
 
   /notifications:
     get:
       tags: [Notifications]
-      operationId: listNotifications
+      operationId: api.controllers.notifications.list_notifications
       security:
-        - BearerAuth: []
+      - BearerAuth: []
       summary: Lấy thông báo của người dùng
       description: |
         Thông báo phát sinh tự động khi deal mới khớp tiêu chí hoặc deal cũ
         tăng giá trị giảm. Ràng buộc UNIQUE(user_id, voucher_id, event_key)
         chống thông báo trùng khi worker retry.
       parameters:
-        - $ref: "#/components/parameters/UserIdQuery"
-        - name: is_read
-          in: query
-          schema: { type: boolean }
-          example: false
+      - name: is_read
+        in: query
+        schema: {type: boolean}
+        example: false
       responses:
-        "200":
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '200':
           description: Danh sách thông báo.
           content:
             application/json:
@@ -578,9 +649,9 @@ paths:
   /notifications/{notification_id}:
     patch:
       tags: [Notifications]
-      operationId: setNotificationReadStatus
+      operationId: api.controllers.notifications.set_notification_read_status
       security:
-        - BearerAuth: []
+      - BearerAuth: []
       summary: Đánh dấu thông báo đã đọc hoặc chưa đọc
       parameters:
         - $ref: "#/components/parameters/NotificationId"
@@ -600,7 +671,8 @@ paths:
           "Gửi Content-Type: application/json. JSON sai cú pháp trả 400; kiểu dữ liệu/giá trị vi phạm
           quy tắc nghiệp vụ trả 422 nếu endpoint có khai báo."
       responses:
-        "200":
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '200':
           description: Thông báo sau khi cập nhật.
           content:
             application/json:
@@ -629,7 +701,9 @@ paths:
   /collection-runs:
     get:
       tags: [CollectionRuns]
-      operationId: listCollectionRuns
+      operationId: api.controllers.collection_runs.list_collection_runs
+      security:
+      - BearerAuth: []
       summary: Xem nhật ký các phiên đồng bộ
       parameters:
         - name: platform_id
@@ -641,7 +715,9 @@ paths:
           schema: { type: string, maxLength: 20 }
           example: ACTIVE
       responses:
-        "200":
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '200':
           description: Danh sách các lần đồng bộ.
           content:
             application/json:
@@ -665,7 +741,9 @@ paths:
           $ref: "#/components/responses/InternalServerError"
     post:
       tags: [CollectionRuns]
-      operationId: triggerCollectionRun
+      operationId: api.controllers.collection_runs.trigger_collection_run
+      security:
+      - BearerAuth: []
       summary: Kích hoạt đồng bộ thủ công qua Celery
       description: |
         Tạo một phiên đồng bộ và đưa job vào Redis/Celery.
@@ -684,7 +762,9 @@ paths:
           "Gửi Content-Type: application/json. JSON sai cú pháp trả 400; kiểu dữ liệu/giá trị vi phạm
           quy tắc nghiệp vụ trả 422 nếu endpoint có khai báo."
       responses:
-        "202":
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '202':
           description: 202 Accepted. Tác vụ đã được tiếp nhận; chưa đảm bảo đã hoàn tất.
           content:
             application/json:
@@ -720,12 +800,16 @@ paths:
   /collection-runs/{run_id}:
     get:
       tags: [CollectionRuns]
-      operationId: getCollectionRun
+      operationId: api.controllers.collection_runs.get_collection_run
+      security:
+      - BearerAuth: []
       summary: Xem trạng thái và số liệu phiên đồng bộ
       parameters:
         - $ref: "#/components/parameters/RunId"
       responses:
-        "200":
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '200':
           description: Chi tiết phiên đồng bộ.
           content:
             application/json:
@@ -748,7 +832,166 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
+  /auth/register:
+    post:
+      tags: [Auth]
+      operationId: api.controllers.auth.register
+      summary: Đăng ký tài khoản
+      description: Tạo tài khoản USER. Không nhận role từ client; mật khẩu phải được lưu bằng thuật toán băm chuyên dụng (Argon2id/bcrypt).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/UserRegister'}
+      responses:
+        '201': {$ref: '#/components/responses/UserCreated'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '409': {$ref: '#/components/responses/EmailAlreadyRegistered'}
+        '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '422': {$ref: '#/components/responses/UnprocessableContent'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      operationId: api.controllers.auth.login
+      summary: Đăng nhập bằng email và mật khẩu
+      description: Công khai, không yêu cầu access token. Access token là JWT ngắn hạn; refresh token là chuỗi bí mật ngẫu nhiên, lưu ở client và chỉ lưu hash SHA-256 ở server.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              additionalProperties: false
+              properties:
+                email: {type: string, format: email, maxLength: 254, example: user@example.com}
+                password: {type: string, format: password, minLength: 1, writeOnly: true}
+      responses:
+        '200': {$ref: '#/components/responses/TokenPair'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/InvalidCredentials'}
+        '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      operationId: api.controllers.auth.refresh_tokens
+      summary: Làm mới cặp token và xoay refresh token
+      description: |
+        Refresh token là bearer credential dạng opaque, được cấp theo chuẩn OAuth 2.0 refresh-token grant. Server tính SHA-256 trên token nhận được rồi so sánh với hash lưu trữ. Trong một transaction, server thu hồi token cũ và cấp/lưu hash token mới. Token đã bị dùng lại phải bị từ chối và toàn bộ token family của phiên bị thu hồi. Không ghi token thô vào log.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [grant_type, refresh_token]
+              additionalProperties: false
+              properties:
+                grant_type: {type: string, enum: [refresh_token], default: refresh_token}
+                refresh_token: {type: string, minLength: 32, writeOnly: true}
+      responses:
+        '200': {$ref: '#/components/responses/TokenPair'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/InvalidRefreshToken'}
+        '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      operationId: api.controllers.auth.logout
+      summary: Đăng xuất và thu hồi phiên hiện tại
+      description: Thu hồi refresh token của phiên hiện tại. Access token hết hiệu lực tự nhiên theo exp; nếu cần thu hồi tức thì, server phải có denylist access token.
+      security:
+      - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              additionalProperties: false
+              properties:
+                refresh_token: {type: string, minLength: 32, writeOnly: true}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/InvalidAccessToken'}
+        '404': {$ref: '#/components/responses/RefreshTokenNotFound'}
+        '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
+
+  /users:
+    get:
+      tags: [Users]
+      operationId: api.controllers.users.list_users
+      summary: Liệt kê users (chỉ ADMIN)
+      description: Yêu cầu decorator/authorization guard kiểm tra role ADMIN ở server. Không chấp nhận role do client tự khai báo.
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: page
+        in: query
+        schema: {type: integer, minimum: 1, default: 1}
+      - name: per_page
+        in: query
+        schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+      - name: search
+        in: query
+        description: Tìm theo email hoặc tên hiển thị.
+        schema: {type: string, maxLength: 254}
+      responses:
+        '200': {$ref: '#/components/responses/UserList'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
+
+  /users/me:
+    get:
+      tags: [Users]
+      operationId: api.controllers.users.get_current_user
+      summary: Xem hồ sơ của tôi
+      security:
+      - BearerAuth: []
+      responses:
+        '200': {$ref: '#/components/responses/UserProfile'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
+    patch:
+      tags: [Users]
+      operationId: api.controllers.users.update_current_user
+      summary: Cập nhật hồ sơ của tôi
+      description: User ID lấy từ access JWT. Không cho phép cập nhật id, role, email đã xác minh hoặc trường thông tin xác thực qua endpoint này.
+      security:
+      - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/UserUpdate'}
+      responses:
+        '200': {$ref: '#/components/responses/UserProfile'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '422': {$ref: '#/components/responses/UnprocessableContent'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
+
 components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      x-bearerInfoFunc: api.controllers.auth.validate_bearer_token
+      description: "Access token gửi qua header `Authorization: Bearer <access_token>`."
   parameters:
     PlatformId:
       name: platform_id
@@ -786,15 +1029,21 @@ components:
       required: true
       schema: { type: string, format: uuid }
       example: 550e8400-e29b-41d4-a716-446655440006
-    UserIdQuery:
-      name: user_id
-      in: query
-      required: true
-      description: ID người dùng phải khớp với tài khoản đã xác thực.
-      schema: { type: string, format: uuid }
-      example: 550e8400-e29b-41d4-a716-446655440000
 
   responses:
+    ApiError:
+      description: Lỗi API theo JSON envelope chuẩn.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiErrorEnvelope'}
+          example:
+            success: false
+            data:
+            error:
+              code: VALIDATION_ERROR
+              message: Request data is invalid.
+            meta:
+              timestamp: '2026-11-23T09:00:00Z'
     BadRequest:
       description:
         "400 Bad Request. Yêu cầu không hợp lệ: cú pháp JSON, tham số truy vấn hoặc định dạng UUID không
@@ -846,8 +1095,7 @@ components:
             detail: Chỉ chấp nhận application/json.
             code: UNSUPPORTED_MEDIA_TYPE
     UnprocessableContent:
-      description:
-        422 Unprocessable Content. JSON hợp lệ nhưng nội dung vi phạm quy tắc dữ liệu hoặc nghiệp
+      description: 422 Unprocessable Content. JSON hợp lệ nhưng nội dung vi phạm quy tắc dữ liệu hoặc nghiệp
         vụ.
       content:
         application/problem+json:
@@ -872,8 +1120,7 @@ components:
             detail: Máy chủ gặp lỗi không mong muốn.
             code: INTERNAL_SERVER_ERROR
     ServiceUnavailable:
-      description:
-        503 Service Unavailable. Tác vụ không thể được tiếp nhận vì dịch vụ xử lý tạm thời không
+      description: 503 Service Unavailable. Tác vụ không thể được tiếp nhận vì dịch vụ xử lý tạm thời không
         khả dụng.
       content:
         application/problem+json:
@@ -885,26 +1132,285 @@ components:
             status: 503
             detail: Hàng đợi đồng bộ hiện không khả dụng.
             code: SERVICE_UNAVAILABLE
+
+    UserCreated:
+      description: Tài khoản đã được tạo; client đăng nhập riêng để lấy token.
+      headers:
+        Location:
+          description: URI của tài khoản mới.
+          schema: {type: string, format: uri-reference}
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/User'
+    UserList:
+      description: Danh sách user, không bao gồm password hash hoặc token.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/UserList'
+    UserProfile:
+      description: Hồ sơ người dùng; dữ liệu nhạy cảm như password hash và token không được trả về.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/User'
+    TokenPair:
+      description: Thao tác đăng nhập hoặc làm mới thành công; trả về cặp token mới của phiên hiện tại.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TokenPair'
+    NoContent:
+      description: Thao tác thành công; response không có body.
     Unauthorized:
-      description: "Authentication không thành công"
+      description: Xác thực thất bại do thiếu, sai, hết hạn hoặc không còn hiệu lực.
       content:
         application/problem+json:
           schema:
-            $ref: "#/components/schemas/ProblemDetails"
+            $ref: '#/components/schemas/ProblemDetails'
           example:
             type: about:blank
             title: Unauthorized
             status: 401
-            detail: Email hoặc mật khẩu sai thông tin.
+            detail: Cần access token hợp lệ hoặc thông tin xác thực không hợp lệ.
             code: UNAUTHORIZED
+    InvalidCredentials:
+      description: Email hoặc mật khẩu không hợp lệ; response không tiết lộ trường nào sai.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: about:blank
+            title: Unauthorized
+            status: 401
+            detail: Email hoặc mật khẩu không hợp lệ.
+            code: INVALID_CREDENTIALS
+    InvalidRefreshToken:
+      description: Refresh token thiếu, sai, hết hạn, đã bị thu hồi hoặc bị phát hiện dùng lại.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: about:blank
+            title: Unauthorized
+            status: 401
+            detail: Refresh token không hợp lệ hoặc không còn hiệu lực.
+            code: INVALID_REFRESH_TOKEN
+    InvalidAccessToken:
+      description: Access token thiếu, không hợp lệ hoặc đã hết hạn.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: about:blank
+            title: Unauthorized
+            status: 401
+            detail: Cần access token hợp lệ.
+            code: INVALID_ACCESS_TOKEN
+    EmailAlreadyRegistered:
+      description: Email đã được đăng ký.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: about:blank
+            title: Conflict
+            status: 409
+            detail: Email đã được đăng ký.
+            code: EMAIL_ALREADY_REGISTERED
+    RefreshTokenNotFound:
+      description: Refresh token không thuộc phiên người dùng hiện tại hoặc không còn hiệu lực.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: about:blank
+            title: Not Found
+            status: 404
+            detail: Không tìm thấy refresh token hợp lệ trong phiên hiện tại.
+            code: REFRESH_TOKEN_NOT_FOUND
+    Forbidden:
+      description: Người dùng đã xác thực nhưng không có quyền thực hiện thao tác.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: about:blank
+            title: Forbidden
+            status: 403
+            detail: Người dùng không có quyền thực hiện thao tác này.
+            code: FORBIDDEN
+    TooManyRequests:
+      description: Đã vượt quá giới hạn số lần yêu cầu; client nên chờ trước khi thử lại.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: about:blank
+            title: Too Many Requests
+            status: 429
+            detail: Quá nhiều lần thử; vui lòng chờ trước khi thử lại.
+            code: TOO_MANY_REQUESTS
+
   schemas:
+    ApiMeta:
+      type: object
+      required: [timestamp]
+      properties:
+        timestamp: {type: string, format: date-time}
+        page: {type: integer, minimum: 1}
+        page_size: {type: integer, minimum: 1}
+        total: {type: integer, minimum: 0}
+      additionalProperties: true
+
+    ApiError:
+      type: object
+      required: [code, message]
+      properties:
+        code: {type: string}
+        message: {type: string}
+
+    ApiErrorEnvelope:
+      type: object
+      required: [success, data, error, meta]
+      properties:
+        success: {type: boolean, enum: [false]}
+        data: {type: object, nullable: true}
+        error: {$ref: '#/components/schemas/ApiError'}
+        meta: {$ref: '#/components/schemas/ApiMeta'}
+      additionalProperties: false
+
+    PlatformCreate:
+      type: object
+      additionalProperties: false
+      required: [name, slug]
+      properties:
+        external_merchant_id: {type: string, maxLength: 255, nullable: true}
+        name: {type: string, minLength: 1, maxLength: 100}
+        slug: {type: string, minLength: 1, maxLength: 100}
+        logo_url: {type: string, maxLength: 500, nullable: true}
+        base_url: {type: string, maxLength: 255, nullable: true}
+        status: {type: string, enum: [ACTIVE, INACTIVE], default: ACTIVE}
+
+    PlatformPatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        external_merchant_id: {type: string, maxLength: 255, nullable: true}
+        name: {type: string, minLength: 1, maxLength: 100}
+        slug: {type: string, minLength: 1, maxLength: 100}
+        logo_url: {type: string, maxLength: 500, nullable: true}
+        base_url: {type: string, maxLength: 255, nullable: true}
+        status: {type: string, enum: [ACTIVE, INACTIVE]}
+
+    PlatformEnvelope:
+      type: object
+      required: [success, data, error, meta]
+      properties:
+        success: {type: boolean, enum: [true]}
+        data: {$ref: '#/components/schemas/Platform'}
+        error: {type: object, nullable: true}
+        meta: {$ref: '#/components/schemas/ApiMeta'}
+      additionalProperties: false
+
+    PlatformListEnvelope:
+      type: object
+      required: [success, data, error, meta]
+      properties:
+        success: {type: boolean, enum: [true]}
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/Platform'}
+        error: {type: object, nullable: true}
+        meta: {$ref: '#/components/schemas/ApiMeta'}
+      additionalProperties: false
+
+    VoucherPatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        code: {type: string, maxLength: 100, nullable: true}
+        title: {type: string, minLength: 1, maxLength: 255}
+        description: {type: string, nullable: true}
+        category_name: {type: string, maxLength: 100, nullable: true}
+        discount_type: {type: string, enum: [FIXED_AMOUNT, PERCENTAGE, FREE_SHIPPING]}
+        discount_value: {type: number, multipleOf: 0.01, minimum: 0, nullable: true}
+        min_order_value: {type: number, multipleOf: 0.01, minimum: 0}
+        max_discount: {type: number, multipleOf: 0.01, minimum: 0, nullable: true}
+        percentage_used: {type: integer, minimum: 0, maximum: 100, nullable: true}
+        start_date:
+          type: string
+          nullable: true
+          description: ISO date YYYY-MM-DD or an ISO-8601 datetime.
+        expiry_date:
+          type: string
+          nullable: true
+          description: ISO date YYYY-MM-DD or an ISO-8601 datetime.
+        source_url: {type: string, format: uri, nullable: true}
+        image_url: {type: string, format: uri, nullable: true}
+        status: {type: string, enum: [ACTIVE, EXPIRED, INACTIVE]}
+
+    VoucherEnvelope:
+      type: object
+      required: [success, data, error, meta]
+      properties:
+        success: {type: boolean, enum: [true]}
+        data: {$ref: '#/components/schemas/Voucher'}
+        error: {type: object, nullable: true}
+        meta: {$ref: '#/components/schemas/ApiMeta'}
+      additionalProperties: false
+
+    VoucherListEnvelope:
+      type: object
+      required: [success, data, error, meta]
+      properties:
+        success: {type: boolean, enum: [true]}
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/Voucher'}
+        error: {type: object, nullable: true}
+        meta: {$ref: '#/components/schemas/ApiMeta'}
+      additionalProperties: false
+
+    SyncNowResult:
+      type: object
+      required: [collection_run_id, total_fetched, inserted_count, updated_count, skipped_count]
+      properties:
+        collection_run_id: {type: string, format: uuid}
+        total_fetched: {type: integer, minimum: 0}
+        inserted_count: {type: integer, minimum: 0}
+        updated_count: {type: integer, minimum: 0}
+        skipped_count: {type: integer, minimum: 0}
+      additionalProperties: false
+
+    SyncNowEnvelope:
+      type: object
+      required: [success, data, error, meta]
+      properties:
+        success: {type: boolean, enum: [true]}
+        data: {$ref: '#/components/schemas/SyncNowResult'}
+        error: {type: object, nullable: true}
+        meta: {$ref: '#/components/schemas/ApiMeta'}
+      additionalProperties: false
+
     ProblemDetails:
       type: object
       description: RFC 9457 Problem Details. status phải trùng mã HTTP trên status line.
       required:
-        - type
-        - title
-        - status
+      - type
+      - title
+      - status
+      - code
       properties:
         type:
           type: string
@@ -928,22 +1434,121 @@ components:
           description: URI xác định request bị lỗi (tùy chọn).
         code:
           type: string
-          description: Mã lỗi nghiệp vụ riêng của DealHunter (phần mở rộng RFC 9457).
+          description: Mã lỗi nghiệp vụ ổn định để client xử lý; không dùng detail làm điều kiện logic.
+          enum:
+          - BAD_REQUEST
+          - VALIDATION_ERROR
+          - UNAUTHORIZED
+          - INVALID_CREDENTIALS
+          - INVALID_ACCESS_TOKEN
+          - INVALID_REFRESH_TOKEN
+          - FORBIDDEN
+          - NOT_FOUND
+          - EMAIL_ALREADY_REGISTERED
+          - REFRESH_TOKEN_NOT_FOUND
+          - METHOD_NOT_ALLOWED
+          - RESOURCE_CONFLICT
+          - UNSUPPORTED_MEDIA_TYPE
+          - TOO_MANY_REQUESTS
+          - SERVICE_UNAVAILABLE
+          - INTERNAL_SERVER_ERROR
+        request_id:
+          type: string
+          format: uuid
+          description: Request correlation ID for log lookup.
+        errors:
+          type: array
+          description: Optional field-level validation errors.
+          items:
+            type: object
+            properties:
+              field: {type: string}
+              code: {type: string}
+              message: {type: string}
+
+    User:
+      type: object
+      description: Hồ sơ công khai; không bao giờ trả password hash, access token hoặc refresh token.
+      required: [id, email, role, created_at, updated_at]
+      properties:
+        id: {type: string, format: uuid, readOnly: true}
+        email: {type: string, format: email, maxLength: 254}
+        display_name: {type: string, maxLength: 100, nullable: true}
+        role: {type: string, enum: [USER, ADMIN], readOnly: true}
+        created_at: {type: string, format: date-time, readOnly: true}
+        updated_at: {type: string, format: date-time, readOnly: true}
+
+    UserRegister:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email: {type: string, format: email, maxLength: 254}
+        display_name: {type: string, minLength: 1, maxLength: 100}
+        password:
+          type: string
+          format: password
+          minLength: 12
+          maxLength: 128
+          writeOnly: true
+          description: Gửi qua TLS; server băm bằng Argon2id hoặc bcrypt và không lưu plaintext.
+
+    UserUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        display_name: {type: string, minLength: 1, maxLength: 100, nullable: true}
+
+    TokenPair:
+      type: object
+      description: Access JWT ngắn hạn và refresh token bí mật dạng opaque được xoay sau mỗi lần refresh.
+      required: [access_token, refresh_token, token_type, expires_in, refresh_expires_in]
+      properties:
+        access_token:
+          type: string
+          description: JWT ký bởi server, gửi trong Authorization Bearer; có sub, iat, exp, jti và role.
+        refresh_token:
+          type: string
+          description: Giá trị thô chỉ trả đúng một lần; server chỉ lưu SHA-256 hash cùng token family, thời hạn và trạng thái thu hồi.
+        token_type: {type: string, enum: [Bearer]}
+        expires_in: {type: integer, minimum: 1, description: Thời hạn access token tính bằng giây.}
+        refresh_expires_in: {type: integer, minimum: 1, description: Thời gian còn lại của refresh token tính bằng giây.}
+
+    UserList:
+      type: object
+      required: [items, page, per_page, total]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/User'}
+        page: {type: integer, minimum: 1}
+        per_page: {type: integer, minimum: 1, maximum: 100}
+        total: {type: integer, minimum: 0}
 
     Platform:
       type: object
       description: Bảng platforms. external_merchant_id là trường tùy chọn chờ xác minh từ AccessTrade API.
-      required: [id, name, slug, status, created_at, updated_at]
+      required:
+      - id
+      - external_merchant_id
+      - name
+      - slug
+      - logo_url
+      - base_url
+      - status
+      - created_at
+      - updated_at
       properties:
-        id: { type: string, format: uuid, readOnly: true }
-        external_merchant_id: { type: string, maxLength: 100, nullable: true }
-        name: { type: string, maxLength: 255 }
-        slug: { type: string, maxLength: 90 }
-        logo_url: { type: string, nullable: true }
-        base_url: { type: string, nullable: true }
-        status: { type: string, maxLength: 20, default: ACTIVE }
-        created_at: { type: string, format: date-time, readOnly: true }
-        updated_at: { type: string, format: date-time, readOnly: true }
+        id: {type: string, format: uuid, readOnly: true}
+        external_merchant_id: {type: string, maxLength: 255, nullable: true}
+        name: {type: string, maxLength: 100}
+        slug: {type: string, maxLength: 100}
+        logo_url: {type: string, maxLength: 500, nullable: true}
+        base_url: {type: string, maxLength: 255, nullable: true}
+        status: {type: string, enum: [ACTIVE, INACTIVE], default: ACTIVE}
+        created_at: {type: string, format: date-time, readOnly: true}
+        updated_at: {type: string, format: date-time, readOnly: true}
 
     Voucher:
       type: object
@@ -964,30 +1569,30 @@ components:
         - created_at
         - updated_at
       properties:
-        id: { type: string, format: uuid, readOnly: true }
-        platform_id: { type: string, format: uuid }
-        dedup_key: { type: string, maxLength: 128 }
-        source_external_id: { type: string, maxLength: 100, nullable: true }
-        campaign_id: { type: string, maxLength: 100, nullable: true }
-        code: { type: string, maxLength: 100, nullable: true }
-        normalized_code: { type: string, maxLength: 100, nullable: true }
-        title: { type: string, maxLength: 255 }
-        description: { type: string, nullable: true }
-        category_name: { type: string, maxLength: 100, nullable: true }
-        discount_type: { type: string, maxLength: 30 }
-        discount_value: { type: number, multipleOf: 0.01, nullable: true }
-        min_order_value: { type: number, multipleOf: 0.01, nullable: true }
-        max_discount: { type: number, multipleOf: 0.01, nullable: true }
-        percentage_used: { type: integer, nullable: true }
-        start_date: { type: string, format: date-time, nullable: true }
-        expiry_date: { type: string, format: date-time, nullable: true }
-        source_url: { type: string, nullable: true }
-        image_url: { type: string, nullable: true }
-        status: { type: string, maxLength: 20, default: ACTIVE }
-        discount_version: { type: integer, minimum: 0, default: 0 }
-        last_verified_at: { type: string, format: date-time, nullable: true }
-        created_at: { type: string, format: date-time, readOnly: true }
-        updated_at: { type: string, format: date-time, readOnly: true }
+        id: {type: string, format: uuid, readOnly: true}
+        platform_id: {type: string, format: uuid}
+        dedup_key: {type: string, maxLength: 128}
+        source_external_id: {type: string, maxLength: 100, nullable: true}
+        campaign_id: {type: string, maxLength: 100, nullable: true}
+        code: {type: string, maxLength: 100, nullable: true}
+        normalized_code: {type: string, maxLength: 100, nullable: true}
+        title: {type: string, maxLength: 255}
+        description: {type: string, nullable: true}
+        category_name: {type: string, maxLength: 100, nullable: true}
+        discount_type: {type: string, enum: [FIXED_AMOUNT, PERCENTAGE, FREE_SHIPPING]}
+        discount_value: {type: number, multipleOf: 0.01, nullable: true}
+        min_order_value: {type: number, multipleOf: 0.01, minimum: 0}
+        max_discount: {type: number, multipleOf: 0.01, nullable: true}
+        percentage_used: {type: integer, nullable: true}
+        start_date: {type: string, format: date-time, nullable: true}
+        expiry_date: {type: string, format: date-time, nullable: true}
+        source_url: {type: string, nullable: true}
+        image_url: {type: string, nullable: true}
+        status: {type: string, enum: [ACTIVE, EXPIRED, INACTIVE], default: ACTIVE}
+        discount_version: {type: integer, minimum: 0, default: 0}
+        last_verified_at: {type: string, format: date-time, nullable: true}
+        created_at: {type: string, format: date-time, readOnly: true}
+        updated_at: {type: string, format: date-time, readOnly: true}
 
     PreferenceFields:
       type: object
@@ -1015,12 +1620,16 @@ components:
             updated_at: { type: string, format: date-time, readOnly: true }
 
     PreferenceCreate:
-      allOf:
-        - $ref: "#/components/schemas/PreferenceFields"
-        - type: object
-          required: [user_id]
-          properties:
-            user_id: { type: string, format: uuid }
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        platform_id: {type: string, format: uuid, nullable: true}
+        keyword: {type: string, maxLength: 100, nullable: true}
+        discount_type: {type: string, maxLength: 30, nullable: true}
+        min_discount: {type: number, multipleOf: 0.01, nullable: true}
+        max_min_order_value: {type: number, multipleOf: 0.01, nullable: true}
+        is_active: {type: boolean, default: true}
 
     PreferenceUpdate:
       allOf:
@@ -1039,10 +1648,10 @@ components:
 
     SavedVoucherCreate:
       type: object
-      required: [user_id, voucher_id]
+      additionalProperties: false
+      required: [voucher_id]
       properties:
-        user_id: { type: string, format: uuid }
-        voucher_id: { type: string, format: uuid }
+        voucher_id: {type: string, format: uuid}
 
     Notification:
       type: object
