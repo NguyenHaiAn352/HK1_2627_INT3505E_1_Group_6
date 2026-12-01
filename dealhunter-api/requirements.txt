@@ -11,4 +11,4 @@ celery
 gunicorn
 flasgger
 python-dotenv
-connexion
+connexion[flask,uvicorn]>=3.3,<4
