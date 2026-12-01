@@ -29,7 +29,7 @@ paths:
   /platforms:
     get:
       tags: [Platforms]
-      operationId: listPlatforms
+      operationId: api.controllers.catalog.list_platforms
       summary: Liệt kê các sàn thương mại điện tử
       parameters:
       - name: status
@@ -88,7 +88,7 @@ paths:
   /platforms/{platform_id}:
     get:
       tags: [Platforms]
-      operationId: getPlatform
+      operationId: api.controllers.catalog.get_platform
       summary: Xem chi tiết sàn
       parameters:
       - $ref: '#/components/parameters/PlatformId'
@@ -147,7 +147,7 @@ paths:
   /vouchers:
     get:
       tags: [Vouchers]
-      operationId: listVouchers
+      operationId: api.controllers.vouchers.list_vouchers
       summary: Tìm kiếm và lọc voucher
       description: |
         Hỗ trợ tìm theo tên/mã, sàn, loại giảm giá và trạng thái.
@@ -221,7 +221,7 @@ paths:
   /vouchers/{voucher_id}:
     get:
       tags: [Vouchers]
-      operationId: getVoucher
+      operationId: api.controllers.vouchers.get_voucher
       summary: Xem chi tiết voucher
       parameters:
       - $ref: '#/components/parameters/VoucherId'
@@ -334,15 +334,17 @@ paths:
   /preferences:
     get:
       tags: [Preferences]
-      operationId: listPreferences
+      operationId: api.controllers.preferences.list_preferences
+      security:
+      - BearerAuth: []
       summary: Lấy các bộ tiêu chí săn mã của người dùng
       parameters:
-      - $ref: '#/components/parameters/UserIdQuery'
       - name: is_active
         in: query
         schema: {type: boolean}
         example: true
       responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
         '200':
           description: Danh sách tiêu chí.
           content:
@@ -366,7 +368,9 @@ paths:
           $ref: '#/components/responses/InternalServerError'
     post:
       tags: [Preferences]
-      operationId: createPreference
+      operationId: api.controllers.preferences.create_preference
+      security:
+      - BearerAuth: []
       summary: Tạo bộ tiêu chí săn mã
       requestBody:
         required: true
@@ -374,7 +378,6 @@ paths:
           application/json:
             schema: {$ref: '#/components/schemas/PreferenceCreate'}
             example:
-              user_id: 550e8400-e29b-41d4-a716-446655440000
               platform_id: 550e8400-e29b-41d4-a716-446655440001
               keyword: điện thoại
               discount_type: FIXED
@@ -384,6 +387,7 @@ paths:
         description: 'Gửi Content-Type: application/json. JSON sai cú pháp trả 400; kiểu dữ liệu/giá trị vi phạm
           quy tắc nghiệp vụ trả 422 nếu endpoint có khai báo.'
       responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
         '201':
           description: 201 Created. Tài nguyên mới đã được tạo.
           content:
@@ -419,11 +423,14 @@ paths:
   /preferences/{preference_id}:
     get:
       tags: [Preferences]
-      operationId: getPreference
+      operationId: api.controllers.preferences.get_preference
+      security:
+      - BearerAuth: []
       summary: Xem chi tiết tiêu chí săn mã
       parameters:
       - $ref: '#/components/parameters/PreferenceId'
       responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
         '200':
           description: Thông tin tiêu chí.
           content:
@@ -447,7 +454,9 @@ paths:
           $ref: '#/components/responses/InternalServerError'
     patch:
       tags: [Preferences]
-      operationId: updatePreference
+      operationId: api.controllers.preferences.update_preference
+      security:
+      - BearerAuth: []
       summary: Cập nhật hoặc bật/tắt tiêu chí săn mã
       parameters:
       - $ref: '#/components/parameters/PreferenceId'
@@ -462,6 +471,7 @@ paths:
         description: 'Gửi Content-Type: application/json. JSON sai cú pháp trả 400; kiểu dữ liệu/giá trị vi phạm
           quy tắc nghiệp vụ trả 422 nếu endpoint có khai báo.'
       responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
         '200':
           description: Tiêu chí sau khi cập nhật.
           content:
@@ -488,11 +498,14 @@ paths:
           $ref: '#/components/responses/InternalServerError'
     delete:
       tags: [Preferences]
-      operationId: deletePreference
+      operationId: api.controllers.preferences.delete_preference
+      security:
+      - BearerAuth: []
       summary: Xóa tiêu chí săn mã
       parameters:
       - $ref: '#/components/parameters/PreferenceId'
       responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
         '204': {description: Đã xóa; không có response body.}
         '400':
           $ref: '#/components/responses/BadRequest'
@@ -503,11 +516,12 @@ paths:
   /saved-vouchers:
     get:
       tags: [SavedVouchers]
-      operationId: listSavedVouchers
+      operationId: api.controllers.saved_vouchers.list_saved_vouchers
+      security:
+      - BearerAuth: []
       summary: Lấy danh sách voucher đã lưu
-      parameters:
-      - $ref: '#/components/parameters/UserIdQuery'
       responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
         '200':
           description: Danh sách voucher đã lưu.
           content:
@@ -525,7 +539,9 @@ paths:
           $ref: '#/components/responses/InternalServerError'
     post:
       tags: [SavedVouchers]
-      operationId: saveVoucher
+      operationId: api.controllers.saved_vouchers.save_voucher
+      security:
+      - BearerAuth: []
       summary: Lưu một voucher
       description: Một người dùng không được lưu trùng voucher (UNIQUE user_id, voucher_id).
       requestBody:
@@ -534,11 +550,11 @@ paths:
           application/json:
             schema: {$ref: '#/components/schemas/SavedVoucherCreate'}
             example:
-              user_id: 550e8400-e29b-41d4-a716-446655440000
               voucher_id: 550e8400-e29b-41d4-a716-446655440002
         description: 'Gửi Content-Type: application/json. JSON sai cú pháp trả 400; kiểu dữ liệu/giá trị vi phạm
           quy tắc nghiệp vụ trả 422 nếu endpoint có khai báo.'
       responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
         '201':
           description: 201 Created. Tài nguyên mới đã được tạo.
           content:
@@ -569,11 +585,14 @@ paths:
   /saved-vouchers/{saved_voucher_id}:
     delete:
       tags: [SavedVouchers]
-      operationId: unsaveVoucher
+      operationId: api.controllers.saved_vouchers.unsave_voucher
+      security:
+      - BearerAuth: []
       summary: Bỏ lưu voucher
       parameters:
       - $ref: '#/components/parameters/SavedVoucherId'
       responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
         '204': {description: Đã bỏ lưu; không có response body.}
         '400':
           $ref: '#/components/responses/BadRequest'
@@ -584,19 +603,21 @@ paths:
   /notifications:
     get:
       tags: [Notifications]
-      operationId: listNotifications
+      operationId: api.controllers.notifications.list_notifications
+      security:
+      - BearerAuth: []
       summary: Lấy thông báo của người dùng
       description: |
         Thông báo phát sinh tự động khi deal mới khớp tiêu chí hoặc deal cũ
         tăng giá trị giảm. Ràng buộc UNIQUE(user_id, voucher_id, event_key)
         chống thông báo trùng khi worker retry.
       parameters:
-      - $ref: '#/components/parameters/UserIdQuery'
       - name: is_read
         in: query
         schema: {type: boolean}
         example: false
       responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
         '200':
           description: Danh sách thông báo.
           content:
@@ -623,7 +644,9 @@ paths:
   /notifications/{notification_id}:
     patch:
       tags: [Notifications]
-      operationId: setNotificationReadStatus
+      operationId: api.controllers.notifications.set_notification_read_status
+      security:
+      - BearerAuth: []
       summary: Đánh dấu thông báo đã đọc hoặc chưa đọc
       parameters:
       - $ref: '#/components/parameters/NotificationId'
@@ -642,6 +665,7 @@ paths:
         description: 'Gửi Content-Type: application/json. JSON sai cú pháp trả 400; kiểu dữ liệu/giá trị vi phạm
           quy tắc nghiệp vụ trả 422 nếu endpoint có khai báo.'
       responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
         '200':
           description: Thông báo sau khi cập nhật.
           content:
@@ -671,7 +695,9 @@ paths:
   /collection-runs:
     get:
       tags: [CollectionRuns]
-      operationId: listCollectionRuns
+      operationId: api.controllers.collection_runs.list_collection_runs
+      security:
+      - BearerAuth: []
       summary: Xem nhật ký các phiên đồng bộ
       parameters:
       - name: platform_id
@@ -683,6 +709,8 @@ paths:
         schema: {type: string, maxLength: 20}
         example: ACTIVE
       responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         '200':
           description: Danh sách các lần đồng bộ.
           content:
@@ -707,7 +735,9 @@ paths:
           $ref: '#/components/responses/InternalServerError'
     post:
       tags: [CollectionRuns]
-      operationId: triggerCollectionRun
+      operationId: api.controllers.collection_runs.trigger_collection_run
+      security:
+      - BearerAuth: []
       summary: Kích hoạt đồng bộ thủ công qua Celery
       description: |
         Tạo một phiên đồng bộ và đưa job vào Redis/Celery.
@@ -725,6 +755,8 @@ paths:
         description: 'Gửi Content-Type: application/json. JSON sai cú pháp trả 400; kiểu dữ liệu/giá trị vi phạm
           quy tắc nghiệp vụ trả 422 nếu endpoint có khai báo.'
       responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         '202':
           description: 202 Accepted. Tác vụ đã được tiếp nhận; chưa đảm bảo đã hoàn tất.
           content:
@@ -761,11 +793,15 @@ paths:
   /collection-runs/{run_id}:
     get:
       tags: [CollectionRuns]
-      operationId: getCollectionRun
+      operationId: api.controllers.collection_runs.get_collection_run
+      security:
+      - BearerAuth: []
       summary: Xem trạng thái và số liệu phiên đồng bộ
       parameters:
       - $ref: '#/components/parameters/RunId'
       responses:
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         '200':
           description: Chi tiết phiên đồng bộ.
           content:
@@ -792,7 +828,7 @@ paths:
   /auth/register:
     post:
       tags: [Auth]
-      operationId: register
+      operationId: api.controllers.auth.register
       summary: Đăng ký tài khoản
       description: Tạo tài khoản USER. Không nhận role từ client; mật khẩu phải được lưu bằng thuật toán băm chuyên dụng (Argon2id/bcrypt).
       requestBody:
@@ -811,7 +847,7 @@ paths:
   /auth/login:
     post:
       tags: [Auth]
-      operationId: login
+      operationId: api.controllers.auth.login
       summary: Đăng nhập bằng email và mật khẩu
       description: Công khai, không yêu cầu access token. Access token là JWT ngắn hạn; refresh token là chuỗi bí mật ngẫu nhiên, lưu ở client và chỉ lưu hash SHA-256 ở server.
       requestBody:
@@ -836,7 +872,7 @@ paths:
   /auth/refresh:
     post:
       tags: [Auth]
-      operationId: refreshTokens
+      operationId: api.controllers.auth.refresh_tokens
       summary: Làm mới cặp token và xoay refresh token
       description: |
         Refresh token là bearer credential dạng opaque, được cấp theo chuẩn OAuth 2.0 refresh-token grant. Server tính SHA-256 trên token nhận được rồi so sánh với hash lưu trữ. Trong một transaction, server thu hồi token cũ và cấp/lưu hash token mới. Token đã bị dùng lại phải bị từ chối và toàn bộ token family của phiên bị thu hồi. Không ghi token thô vào log.
@@ -861,7 +897,7 @@ paths:
   /auth/logout:
     post:
       tags: [Auth]
-      operationId: logout
+      operationId: api.controllers.auth.logout
       summary: Đăng xuất và thu hồi phiên hiện tại
       description: Thu hồi refresh token của phiên hiện tại. Access token hết hiệu lực tự nhiên theo exp; nếu cần thu hồi tức thì, server phải có denylist access token.
       security:
@@ -887,7 +923,7 @@ paths:
   /users:
     get:
       tags: [Users]
-      operationId: listUsers
+      operationId: api.controllers.users.list_users
       summary: Liệt kê users (chỉ ADMIN)
       description: Yêu cầu decorator/authorization guard kiểm tra role ADMIN ở server. Không chấp nhận role do client tự khai báo.
       security:
@@ -913,7 +949,7 @@ paths:
   /users/me:
     get:
       tags: [Users]
-      operationId: getCurrentUser
+      operationId: api.controllers.users.get_current_user
       summary: Xem hồ sơ của tôi
       security:
       - BearerAuth: []
@@ -923,7 +959,7 @@ paths:
         '500': {$ref: '#/components/responses/InternalServerError'}
     patch:
       tags: [Users]
-      operationId: updateCurrentUser
+      operationId: api.controllers.users.update_current_user
       summary: Cập nhật hồ sơ của tôi
       description: User ID lấy từ access JWT. Không cho phép cập nhật id, role, email đã xác minh hoặc trường thông tin xác thực qua endpoint này.
       security:
@@ -944,7 +980,11 @@ paths:
 components:
   securitySchemes:
     BearerAuth:
-      $ref: './components/securitySchemes.yaml#/BearerAuth'
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      x-bearerInfoFunc: api.controllers.auth.validate_bearer_token
+      description: "Access token gửi qua header `Authorization: Bearer <access_token>`."
   parameters:
     PlatformId:
       name: platform_id
@@ -982,13 +1022,6 @@ components:
       required: true
       schema: {type: string, format: uuid}
       example: 550e8400-e29b-41d4-a716-446655440006
-    UserIdQuery:
-      name: user_id
-      in: query
-      required: true
-      description: ID người dùng, truyền trực tiếp do không mô tả lớp xác thực.
-      schema: {type: string, format: uuid}
-      example: 550e8400-e29b-41d4-a716-446655440000
 
   responses:
     ApiError:
@@ -1369,6 +1402,7 @@ components:
       - type
       - title
       - status
+      - code
       properties:
         type:
           type: string
@@ -1392,7 +1426,37 @@ components:
           description: URI xác định request bị lỗi (tùy chọn).
         code:
           type: string
-          description: Mã lỗi nghiệp vụ riêng của DealHunter (phần mở rộng RFC 9457).
+          description: Mã lỗi nghiệp vụ ổn định để client xử lý; không dùng detail làm điều kiện logic.
+          enum:
+          - BAD_REQUEST
+          - VALIDATION_ERROR
+          - UNAUTHORIZED
+          - INVALID_CREDENTIALS
+          - INVALID_ACCESS_TOKEN
+          - INVALID_REFRESH_TOKEN
+          - FORBIDDEN
+          - NOT_FOUND
+          - EMAIL_ALREADY_REGISTERED
+          - REFRESH_TOKEN_NOT_FOUND
+          - METHOD_NOT_ALLOWED
+          - RESOURCE_CONFLICT
+          - UNSUPPORTED_MEDIA_TYPE
+          - TOO_MANY_REQUESTS
+          - SERVICE_UNAVAILABLE
+          - INTERNAL_SERVER_ERROR
+        request_id:
+          type: string
+          format: uuid
+          description: Request correlation ID for log lookup.
+        errors:
+          type: array
+          description: Optional field-level validation errors.
+          items:
+            type: object
+            properties:
+              field: {type: string}
+              code: {type: string}
+              message: {type: string}
 
     User:
       type: object
@@ -1438,7 +1502,6 @@ components:
           description: JWT ký bởi server, gửi trong Authorization Bearer; có sub, iat, exp, jti và role.
         refresh_token:
           type: string
-          writeOnly: true
           description: Giá trị thô chỉ trả đúng một lần; server chỉ lưu SHA-256 hash cùng token family, thời hạn và trạng thái thu hồi.
         token_type: {type: string, enum: [Bearer]}
         expires_in: {type: integer, minimum: 1, description: Thời hạn access token tính bằng giây.}
@@ -1549,12 +1612,16 @@ components:
           updated_at: {type: string, format: date-time, readOnly: true}
 
     PreferenceCreate:
-      allOf:
-      - $ref: '#/components/schemas/PreferenceFields'
-      - type: object
-        required: [user_id]
-        properties:
-          user_id: {type: string, format: uuid}
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        platform_id: {type: string, format: uuid, nullable: true}
+        keyword: {type: string, maxLength: 100, nullable: true}
+        discount_type: {type: string, maxLength: 30, nullable: true}
+        min_discount: {type: number, multipleOf: 0.01, nullable: true}
+        max_min_order_value: {type: number, multipleOf: 0.01, nullable: true}
+        is_active: {type: boolean, default: true}
 
     PreferenceUpdate:
       allOf:
@@ -1573,9 +1640,9 @@ components:
 
     SavedVoucherCreate:
       type: object
-      required: [user_id, voucher_id]
+      additionalProperties: false
+      required: [voucher_id]
       properties:
-        user_id: {type: string, format: uuid}
         voucher_id: {type: string, format: uuid}
 
     Notification:

@@ -74,7 +74,6 @@ TokenPair:
       description: JWT ký bởi server, gửi trong Authorization Bearer; có sub, iat, exp, jti và role.
     refresh_token:
       type: string
-      writeOnly: true
       description: Giá trị thô chỉ trả đúng một lần; server chỉ lưu SHA-256 hash cùng token family, thời hạn và trạng thái thu hồi.
     token_type: {type: string, enum: [Bearer]}
     expires_in: {type: integer, minimum: 1, description: Thời hạn access token tính bằng giây.}
