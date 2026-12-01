@@ -8,8 +8,8 @@ from datetime import datetime
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, Text, Uuid, func, text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from src.api.extensions import db
-from src.api.models.common import _utc_now, _uuid_column
+from api.extensions import db
+from api.models.common import _utc_now, _uuid_column
 
 
 class CollectionRun(db.Model):

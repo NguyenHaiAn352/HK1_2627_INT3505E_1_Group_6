@@ -13,8 +13,9 @@ from sqlalchemy import case, func, or_, select, tuple_
 from sqlalchemy.dialects.postgresql import insert as postgresql_insert
 from sqlalchemy.sql import literal_column
 
-from src.api.extensions import db
-from src.api.models import CollectionRun, Platform, Voucher
+from api.extensions import db
+from api.models import CollectionRun, Platform, Voucher
+from api.services.notification_services import NotificationService
 
 logger = logging.getLogger(__name__)
 
@@ -200,6 +201,17 @@ class VoucherRepository:
                         new_discount_value=row["discount_value"],
                     )
                 )
+
+            created_notifications = (
+                NotificationService().process_candidates(
+                    notification_candidates
+                )
+            )
+
+            logger.info(
+                "Created %d NEW_MATCH notifications.",
+                created_notifications,
+            )
 
             run.total_fetched = fetched_count
             run.inserted_count = inserted_count
