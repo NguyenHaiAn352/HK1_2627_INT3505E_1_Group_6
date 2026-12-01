@@ -1,0 +1,151 @@
+"""Voucher search and administrative update business rules."""
+
+import re
+from datetime import date, datetime, time, timezone
+
+from api.database.connection import transaction
+from api.exceptions import ApiError, ErrorCode
+from api.repositories.voucher_repository import VoucherReadRepository
+from api.services.saved_voucher_services import parse_uuid
+
+_PATCH_FIELDS = {
+    "code", "title", "description", "category_name", "discount_type",
+    "discount_value", "min_order_value", "max_discount", "percentage_used",
+    "start_date", "expiry_date", "source_url", "image_url", "status",
+}
+_DISCOUNT_FIELDS = {"discount_type", "discount_value", "min_order_value", "max_discount"}
+
+
+def _parse_datetime(value, field):
+    if value is None:
+        return value
+    try:
+        if isinstance(value, datetime):
+            parsed = value
+        elif isinstance(value, date):
+            parsed = datetime.combine(
+                value, time.max if field == "expiry_date" else time.min
+            )
+        elif isinstance(value, str) and len(value) == 10:
+            parsed = datetime.combine(
+                date.fromisoformat(value),
+                time.max if field == "expiry_date" else time.min,
+            )
+        elif isinstance(value, str):
+            parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        else:
+            raise ValueError("Expected a date or datetime string.")
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed
+    except (TypeError, ValueError) as exc:
+        raise ApiError(ErrorCode.BAD_REQUEST, f"{field} must be an ISO date or datetime.") from exc
+
+
+def _voucher_data(voucher):
+    return {
+        "id": voucher.id,
+        "platform_id": voucher.platform_id,
+        "dedup_key": voucher.dedup_key,
+        "source_external_id": voucher.source_external_id,
+        "campaign_id": voucher.campaign_id,
+        "code": voucher.code,
+        "normalized_code": voucher.normalized_code,
+        "title": voucher.title,
+        "description": voucher.description,
+        "category_name": voucher.category_name,
+        "discount_type": voucher.discount_type,
+        "discount_value": voucher.discount_value,
+        "min_order_value": voucher.min_order_value,
+        "max_discount": voucher.max_discount,
+        "percentage_used": voucher.percentage_used,
+        "start_date": voucher.start_date,
+        "expiry_date": voucher.expiry_date,
+        "source_url": voucher.source_url,
+        "image_url": voucher.image_url,
+        "status": voucher.status,
+        "discount_version": voucher.discount_version,
+        "last_verified_at": voucher.last_verified_at,
+        "created_at": voucher.created_at,
+        "updated_at": voucher.updated_at,
+    }
+
+
+class VoucherService:
+    def __init__(self, repository=None, unit_of_work=transaction):
+        self.repository = repository or VoucherReadRepository()
+        self.unit_of_work = unit_of_work
+
+    def list_vouchers(
+        self, platform_id=None, status="ACTIVE", discount_type=None,
+        keyword=None, expiry_from=None, page=1, page_size=20, limit=None, offset=None,
+    ):
+        if platform_id:
+            platform_id = parse_uuid(platform_id)
+        if status not in {None, "ACTIVE", "EXPIRED", "INACTIVE", "ALL"}:
+            raise ApiError(ErrorCode.BAD_REQUEST, "Invalid voucher status filter.")
+        if discount_type and discount_type not in {"FIXED_AMOUNT", "PERCENTAGE", "FREE_SHIPPING"}:
+            raise ApiError(ErrorCode.BAD_REQUEST, "Invalid discount_type filter.")
+        if expiry_from:
+            expiry_from = _parse_datetime(expiry_from, "expiry_from")
+        page = max(int(page), 1)
+        page_size = min(max(int(page_size), 1), 100)
+        limit = min(max(int(limit), 1), 100) if limit is not None else page_size
+        offset = max(int(offset), 0) if offset is not None else (page - 1) * page_size
+        count_filters = dict(
+            platform_id=platform_id,
+            status=status,
+            discount_type=discount_type,
+            keyword=keyword,
+            expiry_from=expiry_from,
+        )
+        rows = self.repository.list_vouchers(
+            **count_filters,
+            limit=limit,
+            offset=offset,
+        )
+        total = self.repository.count_vouchers(**count_filters)
+        return {
+            "items": [_voucher_data(row) for row in rows],
+            "page": page,
+            "page_size": page_size,
+            "total": total,
+        }
+
+    def get_voucher(self, voucher_id):
+        voucher = self.repository.find_by_id(parse_uuid(voucher_id))
+        return _voucher_data(voucher) if voucher is not None else None
+
+    def update_voucher(self, voucher_id, updated_by=None, **values):
+        voucher_id = parse_uuid(voucher_id)
+        unknown = set(values) - _PATCH_FIELDS
+        if unknown:
+            raise ApiError(ErrorCode.BAD_REQUEST, "Unsupported voucher field.")
+        if "code" in values:
+            code = values["code"]
+            values["normalized_code"] = re.sub(r"\s+", "", code).upper() if code else None
+        for field in ("start_date", "expiry_date"):
+            if field in values:
+                values[field] = _parse_datetime(values[field], field)
+
+        with self.unit_of_work():
+            voucher = self.repository.find_by_id(voucher_id)
+            if voucher is None:
+                return None
+            improved_fields = _DISCOUNT_FIELDS.intersection(values)
+            changed_discount = any(
+                getattr(voucher, field) != values[field] for field in improved_fields
+            )
+            self.repository.update(voucher_id, values)
+            if changed_discount:
+                voucher.discount_version += 1
+        return _voucher_data(voucher)
+
+    def deactivate_voucher(self, voucher_id, deactivated_by=None):
+        with self.unit_of_work():
+            voucher = self.repository.update(
+                parse_uuid(voucher_id), {"status": "INACTIVE"}
+            )
+            if voucher is None:
+                return None
+        return _voucher_data(voucher)

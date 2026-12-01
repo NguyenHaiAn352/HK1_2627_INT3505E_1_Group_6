@@ -13,6 +13,12 @@ from api.exceptions import (
 from api.extensions import db, jwt, migrate
 from api.services.saved_voucher_services import SavedVoucherService
 from api.services.notification_services import NotificationService
+from api.services.auth_service import AuthService
+from api.services.catalog_service import CatalogService
+from api.services.collection_service import CollectionService
+from api.services.preference_service import PreferenceService
+from api.services.user_service import UserService
+from api.services.voucher_services import VoucherService
 
 import api.models
 
@@ -53,7 +59,7 @@ def create_app(test_config=None):
     )
 
     db.init_app(flask_app)
-    migrate.init_app(flask_app, db)
+    migrate.init_app(flask_app, db, directory=str(PROJECT_ROOT / "alembic"))
     jwt.init_app(flask_app)
 
     flask_app.extensions["saved_voucher_service"] = (
@@ -63,6 +69,12 @@ def create_app(test_config=None):
     flask_app.extensions["notification_service"] = (
         NotificationService()
     )
+    flask_app.extensions["auth_service"] = AuthService()
+    flask_app.extensions["catalog_service"] = CatalogService()
+    flask_app.extensions["voucher_service"] = VoucherService()
+    flask_app.extensions["preference_service"] = PreferenceService()
+    flask_app.extensions["user_service"] = UserService()
+    flask_app.extensions["collection_service"] = CollectionService()
 
     from api.controllers.auth import configure_security_app
 

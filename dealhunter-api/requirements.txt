@@ -12,5 +12,6 @@ celery
 gunicorn
 flasgger
 python-dotenv
+argon2-cffi>=23,<26
 connexion[flask,uvicorn]>=3.3,<4
 requests>=2.31,<3.0

@@ -15,6 +15,17 @@ def ok(data, status=200, headers=None):
     return data, status, response_headers
 
 
+def success_envelope(data, **metadata):
+    """Build the standard success envelope documented for catalog APIs."""
+    timestamp = datetime.now(timezone.utc).isoformat()
+    return {
+        "success": True,
+        "data": json_value(data),
+        "error": None,
+        "meta": {"timestamp": timestamp, **metadata},
+    }
+
+
 def service(name):
     """Get an application service adapter without coupling controllers to a DB."""
     if not has_app_context():
@@ -48,21 +59,30 @@ def request_principal(user=None, token_info=None):
     except (ImportError, RuntimeError):
         pass
 
-    claims = {}
+    token_claims = {}
     if isinstance(token_info, dict):
-        claims.update(token_info)
+        token_claims.update(token_info)
     if isinstance(context.get("token_info"), dict):
-        claims.update(context["token_info"])
+        token_claims.update(context["token_info"])
+    claims = dict(token_claims)
     if isinstance(user, dict):
         claims.update(user)
     if isinstance(context.get("user"), dict):
         claims.update(context["user"])
 
-    user_id = claims.get("sub") or claims.get("identity")
-    role = claims.get("role")
+    if token_claims.get("active") is False:
+        return None
+    user_id = token_claims.get("sub") or token_claims.get("identity")
+    if user_id is None:
+        user_id = claims.get("sub") or claims.get("identity")
+    role = token_claims.get("role", claims.get("role"))
     if user_id is None and isinstance(user, str):
         user_id = user
-    return {"id": str(user_id), "role": role, **claims} if user_id is not None else None
+    if user_id is None:
+        return None
+    principal = dict(claims)
+    principal.update(id=str(user_id), role=role)
+    return principal
 
 
 def require_principal(user=None, token_info=None):

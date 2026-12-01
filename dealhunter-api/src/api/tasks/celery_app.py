@@ -8,4 +8,10 @@ celery_app = Celery(
     broker=Config.CELERY_BROKER_URL,
     backend=Config.CELERY_RESULT_BACKEND,
 )
-celery_app.conf.update(task_track_started=True, task_serializer="json", result_serializer="json", accept_content=["json"])
+celery_app.conf.update(
+    task_track_started=True,
+    task_serializer="json",
+    result_serializer="json",
+    accept_content=["json"],
+    imports=("api.tasks.collection_tasks",),
+)

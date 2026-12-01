@@ -1,6 +1,6 @@
 """Administrator-only voucher collection run endpoints."""
 
-from api.controllers.common import invoke_service, json_value, ok, require_admin
+from api.controllers.common import invoke_service, json_value, ok, require_admin, success_envelope
 from api.exceptions import ErrorCode, problem_response
 
 
@@ -74,4 +74,4 @@ def sync_access_trade_now(user=None, token_info=None):
             ErrorCode.INTERNAL_SERVER_ERROR,
             "Collection service returned an invalid sync result.",
         )
-    return ok(json_value(result))
+    return ok(success_envelope(result))

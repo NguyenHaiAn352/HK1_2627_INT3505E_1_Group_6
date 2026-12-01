@@ -46,7 +46,7 @@ def register(body):
     profile = public_user(user)
     if profile is None:
         raise ApiError(ErrorCode.INTERNAL_SERVER_ERROR, "Auth service trả về hồ sơ không hợp lệ.")
-    return ok(profile, 201, {"Location": f"/api/v1/users/{profile['id']}"})
+    return ok(profile, 201, {"Location": "/api/v1/users/me"})
 
 
 def login(body):
@@ -93,13 +93,25 @@ def _decode_bearer_token(token):
         claims = decode_token(token)
     except Exception:
         return {"active": False}
+    if claims.get("type") != "access":
+        return {"active": False}
     subject = claims.get("sub")
     if not subject:
+        return {"active": False}
+    auth = service("auth_service")
+    if auth is None or not callable(getattr(auth, "current_user_for_access_token", None)):
+        return {"active": False}
+    try:
+        account = auth.current_user_for_access_token(subject)
+    except ApiError:
+        return {"active": False}
+    if account is None:
         return {"active": False}
     return {
         "active": True,
         "sub": str(subject),
-        "role": claims.get("role"),
+        # Read the live role so a demoted user cannot keep ADMIN access until expiry.
+        "role": account.role,
         "exp": claims.get("exp"),
         "iat": claims.get("iat"),
         "jti": claims.get("jti"),
