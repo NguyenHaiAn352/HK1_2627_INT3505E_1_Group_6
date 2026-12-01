@@ -9,8 +9,8 @@ from decimal import Decimal
 from sqlalchemy import Boolean, ForeignKey, Numeric, String, Uuid, text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from src.api.extensions import db
-from src.api.models.common import _created_at_column, _updated_at_column, _uuid_column
+from api.extensions import db
+from api.models.common import _created_at_column, _updated_at_column, _uuid_column
 
 
 class UserPreference(db.Model):
