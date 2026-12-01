@@ -26,19 +26,75 @@ tags:
   description: User profiles and user listing.
 
 paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Đăng nhập bằng email và mật khẩu
+      description: Endpoint công khai; không yêu cầu access token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              additionalProperties: false
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+                  example: user@example.com
+                password:
+                  type: string
+                  format: password
+                  minLength: 1
+                  writeOnly: true
+      responses:
+        "200":
+          description: Đăng nhập thành công; cấp access token và refresh token.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [access_token, refresh_token, token_type]
+                properties:
+                  access_token:
+                    type: string
+                    description: JWT dùng trong header Authorization của các request cần xác thực.
+                  refresh_token:
+                    type: string
+                    description: Token dùng để làm mới phiên đăng nhập.
+                  token_type:
+                    type: string
+                    example: Bearer
+                  expires_in:
+                    type: integer
+                    format: int32
+                    description: Thời hạn access token tính bằng giây.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
   /platforms:
     get:
       tags: [Platforms]
       operationId: api.controllers.catalog.list_platforms
       summary: Liệt kê các sàn thương mại điện tử
       parameters:
-      - name: status
-        in: query
-        schema: {type: string, maxLength: 20}
-        description: Lọc theo trạng thái (ví dụ ACTIVE).
-        example: ACTIVE
+        - name: status
+          in: query
+          schema: { type: string, maxLength: 20 }
+          description: Lọc theo trạng thái (ví dụ ACTIVE).
+          example: ACTIVE
       responses:
-        '200':
+        "200":
           description: Danh sách sàn.
           content:
             application/json:
@@ -91,9 +147,9 @@ paths:
       operationId: api.controllers.catalog.get_platform
       summary: Xem chi tiết sàn
       parameters:
-      - $ref: '#/components/parameters/PlatformId'
+        - $ref: "#/components/parameters/PlatformId"
       responses:
-        '200':
+        "200":
           description: Thông tin sàn.
           content:
             application/json:
@@ -185,7 +241,7 @@ paths:
         schema: {type: integer, minimum: 1, maximum: 100, default: 20}
         example: 20
       responses:
-        '200':
+        "200":
           description: Danh sách voucher phù hợp.
           content:
             application/json:
@@ -224,9 +280,9 @@ paths:
       operationId: api.controllers.vouchers.get_voucher
       summary: Xem chi tiết voucher
       parameters:
-      - $ref: '#/components/parameters/VoucherId'
+        - $ref: "#/components/parameters/VoucherId"
       responses:
-        '200':
+        "200":
           description: Chi tiết voucher.
           content:
             application/json:
@@ -351,21 +407,21 @@ paths:
             application/json:
               schema:
                 type: array
-                items: {$ref: '#/components/schemas/UserPreference'}
+                items: { $ref: "#/components/schemas/UserPreference" }
               example:
-              - id: 550e8400-e29b-41d4-a716-446655440003
-                user_id: 550e8400-e29b-41d4-a716-446655440000
-                platform_id: 550e8400-e29b-41d4-a716-446655440001
-                keyword: điện thoại
-                discount_type: FIXED
-                min_discount: 30000.0
-                max_min_order_value: 300000.0
-                is_active: true
-                created_at: '2026-11-23T09:00:00+07:00'
-                updated_at: '2026-11-23T09:00:00+07:00'
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                - id: 550e8400-e29b-41d4-a716-446655440003
+                  user_id: 550e8400-e29b-41d4-a716-446655440000
+                  platform_id: 550e8400-e29b-41d4-a716-446655440001
+                  keyword: điện thoại
+                  discount_type: FIXED
+                  min_discount: 30000.0
+                  max_min_order_value: 300000.0
+                  is_active: true
+                  created_at: "2026-11-23T09:00:00+07:00"
+                  updated_at: "2026-11-23T09:00:00+07:00"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     post:
       tags: [Preferences]
       operationId: api.controllers.preferences.create_preference
@@ -376,7 +432,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/PreferenceCreate'}
+            schema: { $ref: "#/components/schemas/PreferenceCreate" }
             example:
               platform_id: 550e8400-e29b-41d4-a716-446655440001
               keyword: điện thoại
@@ -384,15 +440,16 @@ paths:
               min_discount: 30000.0
               max_min_order_value: 300000.0
               is_active: true
-        description: 'Gửi Content-Type: application/json. JSON sai cú pháp trả 400; kiểu dữ liệu/giá trị vi phạm
-          quy tắc nghiệp vụ trả 422 nếu endpoint có khai báo.'
+        description:
+          "Gửi Content-Type: application/json. JSON sai cú pháp trả 400; kiểu dữ liệu/giá trị vi phạm
+          quy tắc nghiệp vụ trả 422 nếu endpoint có khai báo."
       responses:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '201':
           description: 201 Created. Tài nguyên mới đã được tạo.
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/UserPreference'}
+              schema: { $ref: "#/components/schemas/UserPreference" }
               example:
                 id: 550e8400-e29b-41d4-a716-446655440003
                 user_id: 550e8400-e29b-41d4-a716-446655440000
@@ -402,8 +459,8 @@ paths:
                 min_discount: 30000.0
                 max_min_order_value: 300000.0
                 is_active: true
-                created_at: '2026-11-23T09:00:00+07:00'
-                updated_at: '2026-11-23T09:00:00+07:00'
+                created_at: "2026-11-23T09:00:00+07:00"
+                updated_at: "2026-11-23T09:00:00+07:00"
           headers:
             Location:
               description: URI của tài nguyên vừa tạo.
@@ -411,14 +468,14 @@ paths:
                 type: string
                 format: uri-reference
               example: /api/v1/preferences/550e8400-e29b-41d4-a716-446655440003
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '404': {$ref: '#/components/responses/NotFound'}
-        '415':
-          $ref: '#/components/responses/UnsupportedMediaType'
-        '422':
-          $ref: '#/components/responses/UnprocessableContent'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/UnprocessableContent"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
 
   /preferences/{preference_id}:
     get:
@@ -428,14 +485,14 @@ paths:
       - BearerAuth: []
       summary: Xem chi tiết tiêu chí săn mã
       parameters:
-      - $ref: '#/components/parameters/PreferenceId'
+        - $ref: "#/components/parameters/PreferenceId"
       responses:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '200':
           description: Thông tin tiêu chí.
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/UserPreference'}
+              schema: { $ref: "#/components/schemas/UserPreference" }
               example:
                 id: 550e8400-e29b-41d4-a716-446655440003
                 user_id: 550e8400-e29b-41d4-a716-446655440000
@@ -445,13 +502,13 @@ paths:
                 min_discount: 30000.0
                 max_min_order_value: 300000.0
                 is_active: true
-                created_at: '2026-11-23T09:00:00+07:00'
-                updated_at: '2026-11-23T09:00:00+07:00'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '404': {$ref: '#/components/responses/NotFound'}
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                created_at: "2026-11-23T09:00:00+07:00"
+                updated_at: "2026-11-23T09:00:00+07:00"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     patch:
       tags: [Preferences]
       operationId: api.controllers.preferences.update_preference
@@ -459,24 +516,25 @@ paths:
       - BearerAuth: []
       summary: Cập nhật hoặc bật/tắt tiêu chí săn mã
       parameters:
-      - $ref: '#/components/parameters/PreferenceId'
+        - $ref: "#/components/parameters/PreferenceId"
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/PreferenceUpdate'}
+            schema: { $ref: "#/components/schemas/PreferenceUpdate" }
             example:
               min_discount: 50000.0
               is_active: true
-        description: 'Gửi Content-Type: application/json. JSON sai cú pháp trả 400; kiểu dữ liệu/giá trị vi phạm
-          quy tắc nghiệp vụ trả 422 nếu endpoint có khai báo.'
+        description:
+          "Gửi Content-Type: application/json. JSON sai cú pháp trả 400; kiểu dữ liệu/giá trị vi phạm
+          quy tắc nghiệp vụ trả 422 nếu endpoint có khai báo."
       responses:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '200':
           description: Tiêu chí sau khi cập nhật.
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/UserPreference'}
+              schema: { $ref: "#/components/schemas/UserPreference" }
               example:
                 id: 550e8400-e29b-41d4-a716-446655440003
                 user_id: 550e8400-e29b-41d4-a716-446655440000
@@ -486,16 +544,16 @@ paths:
                 min_discount: 50000.0
                 max_min_order_value: 300000.0
                 is_active: true
-                created_at: '2026-11-23T09:00:00+07:00'
-                updated_at: '2026-11-23T10:00:00+07:00'
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '404': {$ref: '#/components/responses/NotFound'}
-        '415':
-          $ref: '#/components/responses/UnsupportedMediaType'
-        '422':
-          $ref: '#/components/responses/UnprocessableContent'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                created_at: "2026-11-23T09:00:00+07:00"
+                updated_at: "2026-11-23T10:00:00+07:00"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/UnprocessableContent"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     delete:
       tags: [Preferences]
       operationId: api.controllers.preferences.delete_preference
@@ -503,7 +561,7 @@ paths:
       - BearerAuth: []
       summary: Xóa tiêu chí săn mã
       parameters:
-      - $ref: '#/components/parameters/PreferenceId'
+        - $ref: "#/components/parameters/PreferenceId"
       responses:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '204': {description: Đã xóa; không có response body.}
@@ -528,15 +586,17 @@ paths:
             application/json:
               schema:
                 type: array
-                items: {$ref: '#/components/schemas/SavedVoucher'}
+                items: { $ref: "#/components/schemas/SavedVoucher" }
               example:
-              - id: 550e8400-e29b-41d4-a716-446655440004
-                user_id: 550e8400-e29b-41d4-a716-446655440000
-                voucher_id: 550e8400-e29b-41d4-a716-446655440002
-                created_at: '2026-11-23T09:00:00+07:00'
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                - id: 550e8400-e29b-41d4-a716-446655440004
+                  user_id: 550e8400-e29b-41d4-a716-446655440000
+                  voucher_id: 550e8400-e29b-41d4-a716-446655440002
+                  created_at: "2026-11-23T09:00:00+07:00"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     post:
       tags: [SavedVouchers]
       operationId: api.controllers.saved_vouchers.save_voucher
@@ -548,23 +608,24 @@ paths:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/SavedVoucherCreate'}
+            schema: { $ref: "#/components/schemas/SavedVoucherCreate" }
             example:
               voucher_id: 550e8400-e29b-41d4-a716-446655440002
-        description: 'Gửi Content-Type: application/json. JSON sai cú pháp trả 400; kiểu dữ liệu/giá trị vi phạm
-          quy tắc nghiệp vụ trả 422 nếu endpoint có khai báo.'
+        description:
+          "Gửi Content-Type: application/json. JSON sai cú pháp trả 400; kiểu dữ liệu/giá trị vi phạm
+          quy tắc nghiệp vụ trả 422 nếu endpoint có khai báo."
       responses:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '201':
           description: 201 Created. Tài nguyên mới đã được tạo.
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/SavedVoucher'}
+              schema: { $ref: "#/components/schemas/SavedVoucher" }
               example:
                 id: 550e8400-e29b-41d4-a716-446655440004
                 user_id: 550e8400-e29b-41d4-a716-446655440000
                 voucher_id: 550e8400-e29b-41d4-a716-446655440002
-                created_at: '2026-11-23T09:00:00+07:00'
+                created_at: "2026-11-23T09:00:00+07:00"
           headers:
             Location:
               description: URI của tài nguyên vừa tạo.
@@ -572,15 +633,15 @@ paths:
                 type: string
                 format: uri-reference
               example: /api/v1/saved-vouchers/550e8400-e29b-41d4-a716-446655440004
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '404': {$ref: '#/components/responses/NotFound'}
-        '409': {$ref: '#/components/responses/Conflict'}
-        '415':
-          $ref: '#/components/responses/UnsupportedMediaType'
-        '422':
-          $ref: '#/components/responses/UnprocessableContent'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/UnprocessableContent"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
 
   /saved-vouchers/{saved_voucher_id}:
     delete:
@@ -590,7 +651,7 @@ paths:
       - BearerAuth: []
       summary: Bỏ lưu voucher
       parameters:
-      - $ref: '#/components/parameters/SavedVoucherId'
+        - $ref: "#/components/parameters/SavedVoucherId"
       responses:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '204': {description: Đã bỏ lưu; không có response body.}
@@ -624,22 +685,22 @@ paths:
             application/json:
               schema:
                 type: array
-                items: {$ref: '#/components/schemas/Notification'}
+                items: { $ref: "#/components/schemas/Notification" }
               example:
-              - id: 550e8400-e29b-41d4-a716-446655440005
-                user_id: 550e8400-e29b-41d4-a716-446655440000
-                voucher_id: 550e8400-e29b-41d4-a716-446655440002
-                notification_type: DEAL_IMPROVED
-                event_key: DEAL_IMPROVED:1
-                old_discount_value: 30000.0
-                new_discount_value: 50000.0
-                title: Ưu đãi vừa tăng
-                message: Voucher SALE50 đã tăng mức giảm lên 50.000đ.
-                is_read: false
-                created_at: '2026-11-23T09:00:00+07:00'
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                - id: 550e8400-e29b-41d4-a716-446655440005
+                  user_id: 550e8400-e29b-41d4-a716-446655440000
+                  voucher_id: 550e8400-e29b-41d4-a716-446655440002
+                  notification_type: DEAL_IMPROVED
+                  event_key: DEAL_IMPROVED:1
+                  old_discount_value: 30000.0
+                  new_discount_value: 50000.0
+                  title: Ưu đãi vừa tăng
+                  message: Voucher SALE50 đã tăng mức giảm lên 50.000đ.
+                  is_read: false
+                  created_at: "2026-11-23T09:00:00+07:00"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "500":
+          $ref: "#/components/responses/InternalServerError"
 
   /notifications/{notification_id}:
     patch:
@@ -649,7 +710,7 @@ paths:
       - BearerAuth: []
       summary: Đánh dấu thông báo đã đọc hoặc chưa đọc
       parameters:
-      - $ref: '#/components/parameters/NotificationId'
+        - $ref: "#/components/parameters/NotificationId"
       requestBody:
         required: true
         content:
@@ -659,18 +720,19 @@ paths:
               required: [is_read]
               additionalProperties: false
               properties:
-                is_read: {type: boolean}
+                is_read: { type: boolean }
             example:
               is_read: true
-        description: 'Gửi Content-Type: application/json. JSON sai cú pháp trả 400; kiểu dữ liệu/giá trị vi phạm
-          quy tắc nghiệp vụ trả 422 nếu endpoint có khai báo.'
+        description:
+          "Gửi Content-Type: application/json. JSON sai cú pháp trả 400; kiểu dữ liệu/giá trị vi phạm
+          quy tắc nghiệp vụ trả 422 nếu endpoint có khai báo."
       responses:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '200':
           description: Thông báo sau khi cập nhật.
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/Notification'}
+              schema: { $ref: "#/components/schemas/Notification" }
               example:
                 id: 550e8400-e29b-41d4-a716-446655440005
                 user_id: 550e8400-e29b-41d4-a716-446655440000
@@ -682,15 +744,15 @@ paths:
                 title: Ưu đãi vừa tăng
                 message: Voucher SALE50 đã tăng mức giảm lên 50.000đ.
                 is_read: true
-                created_at: '2026-11-23T09:00:00+07:00'
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '404': {$ref: '#/components/responses/NotFound'}
-        '415':
-          $ref: '#/components/responses/UnsupportedMediaType'
-        '422':
-          $ref: '#/components/responses/UnprocessableContent'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                created_at: "2026-11-23T09:00:00+07:00"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/UnprocessableContent"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
 
   /collection-runs:
     get:
@@ -700,14 +762,14 @@ paths:
       - BearerAuth: []
       summary: Xem nhật ký các phiên đồng bộ
       parameters:
-      - name: platform_id
-        in: query
-        schema: {type: string, format: uuid}
-        example: 550e8400-e29b-41d4-a716-446655440001
-      - name: status
-        in: query
-        schema: {type: string, maxLength: 20}
-        example: ACTIVE
+        - name: platform_id
+          in: query
+          schema: { type: string, format: uuid }
+          example: 550e8400-e29b-41d4-a716-446655440001
+        - name: status
+          in: query
+          schema: { type: string, maxLength: 20 }
+          example: ACTIVE
       responses:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
@@ -717,22 +779,22 @@ paths:
             application/json:
               schema:
                 type: array
-                items: {$ref: '#/components/schemas/CollectionRun'}
+                items: { $ref: "#/components/schemas/CollectionRun" }
               example:
-              - id: 550e8400-e29b-41d4-a716-446655440006
-                platform_id: 550e8400-e29b-41d4-a716-446655440001
-                source_type: ACCESSTRADE
-                triggered_by: MANUAL
-                status: COMPLETED
-                total_fetched: 150
-                inserted_count: 20
-                updated_count: 40
-                error_message:
-                started_at: '2026-11-23T09:00:00+07:00'
-                finished_at: '2026-11-23T09:05:00+07:00'
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                - id: 550e8400-e29b-41d4-a716-446655440006
+                  platform_id: 550e8400-e29b-41d4-a716-446655440001
+                  source_type: ACCESSTRADE
+                  triggered_by: MANUAL
+                  status: COMPLETED
+                  total_fetched: 150
+                  inserted_count: 20
+                  updated_count: 40
+                  error_message:
+                  started_at: "2026-11-23T09:00:00+07:00"
+                  finished_at: "2026-11-23T09:05:00+07:00"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "500":
+          $ref: "#/components/responses/InternalServerError"
     post:
       tags: [CollectionRuns]
       operationId: api.controllers.collection_runs.trigger_collection_run
@@ -749,11 +811,12 @@ paths:
         required: false
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/CollectionRunCreate'}
+            schema: { $ref: "#/components/schemas/CollectionRunCreate" }
             example:
               platform_id: 550e8400-e29b-41d4-a716-446655440001
-        description: 'Gửi Content-Type: application/json. JSON sai cú pháp trả 400; kiểu dữ liệu/giá trị vi phạm
-          quy tắc nghiệp vụ trả 422 nếu endpoint có khai báo.'
+        description:
+          "Gửi Content-Type: application/json. JSON sai cú pháp trả 400; kiểu dữ liệu/giá trị vi phạm
+          quy tắc nghiệp vụ trả 422 nếu endpoint có khai báo."
       responses:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
@@ -761,7 +824,7 @@ paths:
           description: 202 Accepted. Tác vụ đã được tiếp nhận; chưa đảm bảo đã hoàn tất.
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/CollectionRun'}
+              schema: { $ref: "#/components/schemas/CollectionRun" }
               example:
                 id: 550e8400-e29b-41d4-a716-446655440006
                 platform_id: 550e8400-e29b-41d4-a716-446655440001
@@ -772,7 +835,7 @@ paths:
                 inserted_count: 0
                 updated_count: 0
                 error_message:
-                started_at: '2026-11-23T09:00:00+07:00'
+                started_at: "2026-11-23T09:00:00+07:00"
                 finished_at:
           headers:
             Location:
@@ -781,14 +844,14 @@ paths:
                 type: string
                 format: uri-reference
               example: /api/v1/collection-runs/550e8400-e29b-41d4-a716-446655440006
-        '400': {$ref: '#/components/responses/BadRequest'}
-        '404': {$ref: '#/components/responses/NotFound'}
-        '415':
-          $ref: '#/components/responses/UnsupportedMediaType'
-        '500':
-          $ref: '#/components/responses/InternalServerError'
-        '503':
-          $ref: '#/components/responses/ServiceUnavailable'
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /collection-runs/{run_id}:
     get:
@@ -798,7 +861,7 @@ paths:
       - BearerAuth: []
       summary: Xem trạng thái và số liệu phiên đồng bộ
       parameters:
-      - $ref: '#/components/parameters/RunId'
+        - $ref: "#/components/parameters/RunId"
       responses:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
@@ -806,7 +869,7 @@ paths:
           description: Chi tiết phiên đồng bộ.
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/CollectionRun'}
+              schema: { $ref: "#/components/schemas/CollectionRun" }
               example:
                 id: 550e8400-e29b-41d4-a716-446655440006
                 platform_id: 550e8400-e29b-41d4-a716-446655440001
@@ -817,13 +880,13 @@ paths:
                 inserted_count: 20
                 updated_count: 40
                 error_message:
-                started_at: '2026-11-23T09:00:00+07:00'
-                finished_at: '2026-11-23T09:05:00+07:00'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '404': {$ref: '#/components/responses/NotFound'}
-        '500':
-          $ref: '#/components/responses/InternalServerError'
+                started_at: "2026-11-23T09:00:00+07:00"
+                finished_at: "2026-11-23T09:05:00+07:00"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500":
+          $ref: "#/components/responses/InternalServerError"
 
   /auth/register:
     post:
@@ -990,37 +1053,37 @@ components:
       name: platform_id
       in: path
       required: true
-      schema: {type: string, format: uuid}
+      schema: { type: string, format: uuid }
       example: 550e8400-e29b-41d4-a716-446655440001
     VoucherId:
       name: voucher_id
       in: path
       required: true
-      schema: {type: string, format: uuid}
+      schema: { type: string, format: uuid }
       example: 550e8400-e29b-41d4-a716-446655440002
     PreferenceId:
       name: preference_id
       in: path
       required: true
-      schema: {type: string, format: uuid}
+      schema: { type: string, format: uuid }
       example: 550e8400-e29b-41d4-a716-446655440003
     SavedVoucherId:
       name: saved_voucher_id
       in: path
       required: true
-      schema: {type: string, format: uuid}
+      schema: { type: string, format: uuid }
       example: 550e8400-e29b-41d4-a716-446655440004
     NotificationId:
       name: notification_id
       in: path
       required: true
-      schema: {type: string, format: uuid}
+      schema: { type: string, format: uuid }
       example: 550e8400-e29b-41d4-a716-446655440005
     RunId:
       name: run_id
       in: path
       required: true
-      schema: {type: string, format: uuid}
+      schema: { type: string, format: uuid }
       example: 550e8400-e29b-41d4-a716-446655440006
 
   responses:
@@ -1038,12 +1101,13 @@ components:
             meta:
               timestamp: '2026-11-23T09:00:00Z'
     BadRequest:
-      description: '400 Bad Request. Yêu cầu không hợp lệ: cú pháp JSON, tham số truy vấn hoặc định dạng UUID không
-        đúng.'
+      description:
+        "400 Bad Request. Yêu cầu không hợp lệ: cú pháp JSON, tham số truy vấn hoặc định dạng UUID không
+        đúng."
       content:
         application/problem+json:
           schema:
-            $ref: '#/components/schemas/ProblemDetails'
+            $ref: "#/components/schemas/ProblemDetails"
           example:
             type: about:blank
             title: Bad Request
@@ -1055,7 +1119,7 @@ components:
       content:
         application/problem+json:
           schema:
-            $ref: '#/components/schemas/ProblemDetails'
+            $ref: "#/components/schemas/ProblemDetails"
           example:
             type: about:blank
             title: Not Found
@@ -1063,11 +1127,11 @@ components:
             detail: Không tìm thấy tài nguyên được yêu cầu.
             code: NOT_FOUND
     Conflict:
-      description: '409 Conflict. Xung đột với trạng thái tài nguyên hiện có (ví dụ: lưu trùng voucher).'
+      description: "409 Conflict. Xung đột với trạng thái tài nguyên hiện có (ví dụ: lưu trùng voucher)."
       content:
         application/problem+json:
           schema:
-            $ref: '#/components/schemas/ProblemDetails'
+            $ref: "#/components/schemas/ProblemDetails"
           example:
             type: about:blank
             title: Conflict
@@ -1079,7 +1143,7 @@ components:
       content:
         application/problem+json:
           schema:
-            $ref: '#/components/schemas/ProblemDetails'
+            $ref: "#/components/schemas/ProblemDetails"
           example:
             type: about:blank
             title: Unsupported Media Type
@@ -1092,7 +1156,7 @@ components:
       content:
         application/problem+json:
           schema:
-            $ref: '#/components/schemas/ProblemDetails'
+            $ref: "#/components/schemas/ProblemDetails"
           example:
             type: about:blank
             title: Unprocessable Content
@@ -1104,7 +1168,7 @@ components:
       content:
         application/problem+json:
           schema:
-            $ref: '#/components/schemas/ProblemDetails'
+            $ref: "#/components/schemas/ProblemDetails"
           example:
             type: about:blank
             title: Internal Server Error
@@ -1117,7 +1181,7 @@ components:
       content:
         application/problem+json:
           schema:
-            $ref: '#/components/schemas/ProblemDetails'
+            $ref: "#/components/schemas/ProblemDetails"
           example:
             type: about:blank
             title: Service Unavailable
@@ -1551,15 +1615,15 @@ components:
         Các trường source_external_id, campaign_id, category_name,
         percentage_used được để nullable đến khi xác minh AccessTrade API.
       required:
-      - id
-      - platform_id
-      - dedup_key
-      - title
-      - discount_type
-      - status
-      - discount_version
-      - created_at
-      - updated_at
+        - id
+        - platform_id
+        - dedup_key
+        - title
+        - discount_type
+        - status
+        - discount_version
+        - created_at
+        - updated_at
       properties:
         id: {type: string, format: uuid, readOnly: true}
         platform_id: {type: string, format: uuid}
@@ -1594,22 +1658,22 @@ components:
           format: uuid
           nullable: true
           description: null hoặc bỏ trống nghĩa là áp dụng tất cả sàn.
-        keyword: {type: string, maxLength: 100, nullable: true}
-        discount_type: {type: string, maxLength: 30, nullable: true}
-        min_discount: {type: number, multipleOf: 0.01, nullable: true}
-        max_min_order_value: {type: number, multipleOf: 0.01, nullable: true}
-        is_active: {type: boolean, default: true}
+        keyword: { type: string, maxLength: 100, nullable: true }
+        discount_type: { type: string, maxLength: 30, nullable: true }
+        min_discount: { type: number, multipleOf: 0.01, nullable: true }
+        max_min_order_value: { type: number, multipleOf: 0.01, nullable: true }
+        is_active: { type: boolean, default: true }
 
     UserPreference:
       allOf:
-      - $ref: '#/components/schemas/PreferenceFields'
-      - type: object
-        required: [id, user_id, is_active, created_at, updated_at]
-        properties:
-          id: {type: string, format: uuid, readOnly: true}
-          user_id: {type: string, format: uuid}
-          created_at: {type: string, format: date-time, readOnly: true}
-          updated_at: {type: string, format: date-time, readOnly: true}
+        - $ref: "#/components/schemas/PreferenceFields"
+        - type: object
+          required: [id, user_id, is_active, created_at, updated_at]
+          properties:
+            id: { type: string, format: uuid, readOnly: true }
+            user_id: { type: string, format: uuid }
+            created_at: { type: string, format: date-time, readOnly: true }
+            updated_at: { type: string, format: date-time, readOnly: true }
 
     PreferenceCreate:
       type: object
@@ -1625,7 +1689,7 @@ components:
 
     PreferenceUpdate:
       allOf:
-      - $ref: '#/components/schemas/PreferenceFields'
+        - $ref: "#/components/schemas/PreferenceFields"
       description: Chỉ gửi các trường cần thay đổi (PATCH).
 
     SavedVoucher:
@@ -1633,10 +1697,10 @@ components:
       description: Bảng user_saved_vouchers. UNIQUE(user_id, voucher_id).
       required: [id, user_id, voucher_id, created_at]
       properties:
-        id: {type: string, format: uuid, readOnly: true}
-        user_id: {type: string, format: uuid}
-        voucher_id: {type: string, format: uuid}
-        created_at: {type: string, format: date-time, readOnly: true}
+        id: { type: string, format: uuid, readOnly: true }
+        user_id: { type: string, format: uuid }
+        voucher_id: { type: string, format: uuid }
+        created_at: { type: string, format: date-time, readOnly: true }
 
     SavedVoucherCreate:
       type: object
@@ -1651,52 +1715,53 @@ components:
         Bảng notifications. UNIQUE(user_id, voucher_id, event_key).
         Với ưu đãi được nâng cấp, event_key có dạng DEAL_IMPROVED:{version}.
       required:
-      - id
-      - user_id
-      - voucher_id
-      - notification_type
-      - event_key
-      - title
-      - message
-      - is_read
-      - created_at
+        - id
+        - user_id
+        - voucher_id
+        - notification_type
+        - event_key
+        - title
+        - message
+        - is_read
+        - created_at
       properties:
-        id: {type: string, format: uuid, readOnly: true}
-        user_id: {type: string, format: uuid}
-        voucher_id: {type: string, format: uuid}
-        notification_type: {type: string, maxLength: 30}
-        event_key: {type: string, maxLength: 150}
-        old_discount_value: {type: number, multipleOf: 0.01, nullable: true}
-        new_discount_value: {type: number, multipleOf: 0.01, nullable: true}
-        title: {type: string, maxLength: 255}
-        message: {type: string}
-        is_read: {type: boolean, default: false}
-        created_at: {type: string, format: date-time, readOnly: true}
+        id: { type: string, format: uuid, readOnly: true }
+        user_id: { type: string, format: uuid }
+        voucher_id: { type: string, format: uuid }
+        notification_type: { type: string, maxLength: 30 }
+        event_key: { type: string, maxLength: 150 }
+        old_discount_value: { type: number, multipleOf: 0.01, nullable: true }
+        new_discount_value: { type: number, multipleOf: 0.01, nullable: true }
+        title: { type: string, maxLength: 255 }
+        message: { type: string }
+        is_read: { type: boolean, default: false }
+        created_at: { type: string, format: date-time, readOnly: true }
 
     CollectionRun:
       type: object
       description: Bảng collection_runs; platform_id nullable tương ứng tất cả sàn.
       required:
-      - id
-      - source_type
-      - triggered_by
-      - status
-      - total_fetched
-      - inserted_count
-      - updated_count
-      - started_at
+        - id
+        - source_type
+        - triggered_by
+        - status
+        - total_fetched
+        - inserted_count
+        - updated_count
+        - started_at
       properties:
-        id: {type: string, format: uuid, readOnly: true}
-        platform_id: {type: string, format: uuid, nullable: true}
-        source_type: {type: string, maxLength: 30, default: ACCESSTRADE}
-        triggered_by: {type: string, maxLength: 30}
-        status: {type: string, maxLength: 20}
-        total_fetched: {type: integer, minimum: 0, default: 0}
-        inserted_count: {type: integer, minimum: 0, default: 0}
-        updated_count: {type: integer, minimum: 0, default: 0}
-        error_message: {type: string, nullable: true}
-        started_at: {type: string, format: date-time, readOnly: true}
-        finished_at: {type: string, format: date-time, nullable: true, readOnly: true}
+        id: { type: string, format: uuid, readOnly: true }
+        platform_id: { type: string, format: uuid, nullable: true }
+        source_type: { type: string, maxLength: 30, default: ACCESSTRADE }
+        triggered_by: { type: string, maxLength: 30 }
+        status: { type: string, maxLength: 20 }
+        total_fetched: { type: integer, minimum: 0, default: 0 }
+        inserted_count: { type: integer, minimum: 0, default: 0 }
+        updated_count: { type: integer, minimum: 0, default: 0 }
+        error_message: { type: string, nullable: true }
+        started_at: { type: string, format: date-time, readOnly: true }
+        finished_at:
+          { type: string, format: date-time, nullable: true, readOnly: true }
 
     CollectionRunCreate:
       type: object
