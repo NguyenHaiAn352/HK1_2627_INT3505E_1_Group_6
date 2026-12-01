@@ -48,3 +48,30 @@ def get_collection_run(run_id, user=None, token_info=None):
     if run is None:
         return problem_response(ErrorCode.NOT_FOUND, "Không tìm thấy phiên đồng bộ.")
     return ok(json_value(run))
+
+
+def sync_access_trade_now(user=None, token_info=None):
+    principal, error = require_admin(user, token_info)
+    if error:
+        return error
+
+    result, error = invoke_service(
+        "collection_service",
+        "sync_access_trade_now",
+        requested_by=principal["id"],
+    )
+    if error:
+        return error
+    required_fields = (
+        "collection_run_id",
+        "total_fetched",
+        "inserted_count",
+        "updated_count",
+        "skipped_count",
+    )
+    if not isinstance(result, dict) or not all(field in result for field in required_fields):
+        return problem_response(
+            ErrorCode.INTERNAL_SERVER_ERROR,
+            "Collection service returned an invalid sync result.",
+        )
+    return ok(json_value(result))

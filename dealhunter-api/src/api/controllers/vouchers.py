@@ -1,6 +1,6 @@
 """Voucher search endpoints backed by ``voucher_service``."""
 
-from api.controllers.common import invoke_service, json_value, ok
+from api.controllers.common import invoke_service, json_value, ok, require_admin
 from api.exceptions import ErrorCode, problem_response
 
 
@@ -33,4 +33,51 @@ def get_voucher(voucher_id):
         return problem_response(ErrorCode.NOT_FOUND, "Không tìm thấy voucher.")
     if not isinstance(voucher, dict):
         return problem_response(ErrorCode.INTERNAL_SERVER_ERROR, "Voucher service trả về dữ liệu không hợp lệ.")
+    return ok(json_value(voucher))
+
+
+def update_voucher(voucher_id, body, user=None, token_info=None):
+    principal, error = require_admin(user, token_info)
+    if error:
+        return error
+
+    voucher, error = invoke_service(
+        "voucher_service",
+        "update_voucher",
+        voucher_id=voucher_id,
+        updated_by=principal["id"],
+        **body,
+    )
+    if error:
+        return error
+    if voucher is None:
+        return problem_response(ErrorCode.NOT_FOUND, "Không tìm thấy voucher.")
+    if not isinstance(voucher, dict):
+        return problem_response(
+            ErrorCode.INTERNAL_SERVER_ERROR,
+            "Voucher service returned an invalid updated voucher.",
+        )
+    return ok(json_value(voucher))
+
+
+def deactivate_voucher(voucher_id, user=None, token_info=None):
+    principal, error = require_admin(user, token_info)
+    if error:
+        return error
+
+    voucher, error = invoke_service(
+        "voucher_service",
+        "deactivate_voucher",
+        voucher_id=voucher_id,
+        deactivated_by=principal["id"],
+    )
+    if error:
+        return error
+    if voucher is None:
+        return problem_response(ErrorCode.NOT_FOUND, "Không tìm thấy voucher.")
+    if not isinstance(voucher, dict):
+        return problem_response(
+            ErrorCode.INTERNAL_SERVER_ERROR,
+            "Voucher service returned an invalid deactivated voucher.",
+        )
     return ok(json_value(voucher))
