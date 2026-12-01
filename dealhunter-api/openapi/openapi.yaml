@@ -1410,6 +1410,7 @@ components:
       - type
       - title
       - status
+      - detail
       - code
       properties:
         type:

@@ -6,48 +6,42 @@ These controllers deliberately contain no persistence implementation.
 """
 
 from api.controllers.common import ok, public_user, require_principal, service, service_unavailable
-from api.exceptions import ApiError, ErrorCode, problem_response
+from api.exceptions import ApiError, ErrorCode
 
 
 def get_current_user(user=None, token_info=None):
-    principal, error = require_principal(user, token_info)
-    if error:
-        return error
+    principal = require_principal(user, token_info)
     users = service("user_service")
     if users is None or not callable(getattr(users, "get_user", None)):
-        return service_unavailable("user_service")
+        service_unavailable("user_service")
     profile = public_user(users.get_user(user_id=principal["id"]))
     if profile is None:
-        return problem_response(ErrorCode.NOT_FOUND, "Không tìm thấy hồ sơ người dùng.")
+        raise ApiError(ErrorCode.NOT_FOUND, "Không tìm thấy hồ sơ người dùng.")
     return ok(profile)
 
 
 def update_current_user(body, user=None, token_info=None):
-    principal, error = require_principal(user, token_info)
-    if error:
-        return error
+    principal = require_principal(user, token_info)
     users = service("user_service")
     if users is None or not callable(getattr(users, "update_user", None)):
-        return service_unavailable("user_service")
+        service_unavailable("user_service")
     # Only the field allowed by UserUpdate is passed to the service.
     profile = public_user(users.update_user(
         user_id=principal["id"],
         display_name=body.get("display_name"),
     ))
     if profile is None:
-        return problem_response(ErrorCode.NOT_FOUND, "Không tìm thấy hồ sơ người dùng.")
+        raise ApiError(ErrorCode.NOT_FOUND, "Không tìm thấy hồ sơ người dùng.")
     return ok(profile)
 
 
 def list_users(page=1, per_page=20, search=None, user=None, token_info=None):
-    principal, error = require_principal(user, token_info)
-    if error:
-        return error
+    principal = require_principal(user, token_info)
     if principal.get("role") != "ADMIN":
-        return problem_response(ErrorCode.FORBIDDEN)
+        raise ApiError(ErrorCode.FORBIDDEN)
     users = service("user_service")
     if users is None or not callable(getattr(users, "list_users", None)):
-        return service_unavailable("user_service")
+        service_unavailable("user_service")
 
     page = max(int(page), 1)
     per_page = min(max(int(per_page), 1), 100)
