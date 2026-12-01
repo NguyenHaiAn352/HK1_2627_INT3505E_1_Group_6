@@ -14,7 +14,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 
 from src.api.extensions import db
-from src.models import Voucher
+from src.api.models import Voucher
 from src.modules.http import error_response, success_response
 from src.modules.security import role_required
 

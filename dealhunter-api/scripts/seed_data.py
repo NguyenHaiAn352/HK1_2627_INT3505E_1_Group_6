@@ -7,7 +7,7 @@ from werkzeug.security import generate_password_hash
 
 from src.api.extensions import db
 from src.api.factory import create_app
-from src.models import Platform, User
+from src.api.models import Platform, User
 
 ADMIN_EMAIL = "admin@dealhunter.vn"
 PLATFORMS = (

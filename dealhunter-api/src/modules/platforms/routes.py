@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from src.api.extensions import db
-from src.models import Platform
+from src.api.models import Platform
 from src.modules.http import error_response, success_response
 from src.modules.security import role_required
 

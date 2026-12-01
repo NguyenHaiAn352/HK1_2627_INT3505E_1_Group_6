@@ -10,7 +10,7 @@ from flask.typing import ResponseReturnValue
 from flask_jwt_extended import get_jwt_identity, jwt_required
 
 from src.api.extensions import db
-from src.models import User
+from src.api.models import User
 from src.modules.http import error_response
 
 ViewFunction = TypeVar("ViewFunction", bound=Callable[..., ResponseReturnValue])

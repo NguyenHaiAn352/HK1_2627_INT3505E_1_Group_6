@@ -14,7 +14,7 @@ from sqlalchemy.dialects.postgresql import insert as postgresql_insert
 from sqlalchemy.sql import literal_column
 
 from src.api.extensions import db
-from src.models import CollectionRun, Platform, Voucher
+from src.api.models import CollectionRun, Platform, Voucher
 
 logger = logging.getLogger(__name__)
 

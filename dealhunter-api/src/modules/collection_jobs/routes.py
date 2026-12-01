@@ -11,7 +11,7 @@ from flask import Blueprint, current_app
 from sqlalchemy.exc import SQLAlchemyError
 
 from src.api.extensions import db
-from src.models import CollectionRun
+from src.api.models import CollectionRun
 from src.modules.collectors.accesstrade_collector import (
     AccessTradeAPIError,
     AccesstradeAPICollector,

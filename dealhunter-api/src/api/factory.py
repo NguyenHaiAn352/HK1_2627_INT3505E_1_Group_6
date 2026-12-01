@@ -33,7 +33,7 @@ def create_app(test_config: dict[str, object] | None = None) -> Flask:
     db.init_app(app)
 
     # Register mapped classes before Flask-Migrate inspects db.metadata.
-    import_module("src.models")
+    import_module("src.api.models")
 
     jwt.init_app(app)
     migrate.init_app(app, db, directory="alembic", compare_type=True)
