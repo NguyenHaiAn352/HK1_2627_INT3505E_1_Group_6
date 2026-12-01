@@ -1,0 +1,46 @@
+$kind: http-request
+url: "{{baseUrl}}/collection-runs/11111111-1111-1111-1111-111111111111"
+method: GET
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 404\", () => {\r
+
+      \    pm.response.to.have.status(404);\r
+
+      });\r
+
+      \r
+
+      const error = pm.response.json();\r
+
+      \r
+
+      pm.expect(error).to.be.an(\"object\");\r
+
+      \r
+
+      pm.expect(error).to.have.property(\"type\");\r
+
+      pm.expect(error).to.have.property(\"title\");\r
+
+      pm.expect(error).to.have.property(\"status\");\r
+
+      pm.expect(error).to.have.property(\"code\");\r
+
+      \r
+
+      pm.expect(error.status).to.eql(404);\r
+
+      \r
+
+      pm.expect(error.type).to.be.a(\"string\");\r
+
+      pm.expect(error.title).to.be.a(\"string\");\r
+
+      pm.expect(error.code).to.be.a(\"string\");\r
+
+      \r
+
+      pm.expect(error.code).to.eql(\"NOT_FOUND\");"
+    language: text/javascript
+order: 3000

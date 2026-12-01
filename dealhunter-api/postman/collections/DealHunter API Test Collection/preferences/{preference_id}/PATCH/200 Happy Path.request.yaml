@@ -1,0 +1,45 @@
+$kind: http-request
+url: "{{baseUrl}}/preferences/{{preferenceId}}"
+method: PATCH
+body:
+  type: json
+  content: "{\r
+
+    \  \"min_discount\": 50000,\r
+
+    \  \"is_active\": true\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 200\", () => {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      const pref = pm.response.json();\r
+
+      \r
+
+      pm.test(\"Response is an object\", () => {\r
+
+      \    pm.expect(pref).to.be.an(\"object\");\r
+
+      });\r
+
+      \r
+
+      pm.expect(pref.min_discount)\r
+
+      \  .to.eql(50000);\r
+
+      \r
+
+      pm.expect(pref.is_active)\r
+
+      \  .to.eql(false);"
+    language: text/javascript
+order: 1000

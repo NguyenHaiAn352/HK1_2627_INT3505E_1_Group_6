@@ -1,0 +1,23 @@
+$kind: http-request
+name: 204 Delete Successfully
+url: "{{baseUrl}}/saved-voucher/{{savedVoucherId}}"
+method: DELETE
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 204\", () => {\r
+
+      \    pm.response.to.have.status(204);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Response body is empty\", () => {\r
+
+      \    pm.expect(pm.response.text())\r
+
+      \      .to.eql(\"\");\r
+
+      });"
+    language: text/javascript
+order: 1000

@@ -1,0 +1,65 @@
+$kind: http-request
+url: "{{baseUrl}}/preferences"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: "{\r
+
+    \  \"user_id\": 1234567890,\r
+
+    \  \"platform_id\": \"{{platformId}}\",\r
+
+    \  \"keyword\": \"điện thoại\",\r
+
+    \  \"discount_type\": \"FIXED\",\r
+
+    \  \"min_discount\": 30000,\r
+
+    \  \"is_active\": true\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 422\", () => {\r
+
+      \    pm.response.to.have.status(422);\r
+
+      });\r
+
+      \r
+
+      const error = pm.response.json();\r
+
+      \r
+
+      pm.expect(error).to.be.an(\"object\");\r
+
+      \r
+
+      pm.expect(error).to.have.property(\"type\");\r
+
+      pm.expect(error).to.have.property(\"title\");\r
+
+      pm.expect(error).to.have.property(\"status\");\r
+
+      pm.expect(error).to.have.property(\"code\");\r
+
+      \r
+
+      pm.expect(error.status).to.eql(422);\r
+
+      \r
+
+      pm.expect(error.type).to.be.a(\"string\");\r
+
+      pm.expect(error.title).to.be.a(\"string\");\r
+
+      pm.expect(error.code).to.be.a(\"string\");\r
+
+      \r
+
+      pm.expect(error.code).to.eql(\"VALIDATION_ERROR\");"
+    language: text/javascript
+order: 5000

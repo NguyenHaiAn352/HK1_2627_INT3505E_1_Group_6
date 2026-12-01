@@ -1,0 +1,65 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/platforms?status=ACTIVE"
+  method: GET
+  queryParams:
+    - key: status
+      value: ACTIVE
+      disabled: false
+      description: Lọc theo trạng thái (ví dụ ACTIVE).
+response:
+  statusCode: 400
+  statusText: Bad Request
+  headers:
+    Content-Type: application/problem+json
+  body:
+    type: json
+    content: |-
+      {
+        "type": "about:blank",
+        "title": "Bad Request",
+        "status": 400,
+        "detail": "UUID hoặc query parameter không hợp lệ.",
+        "code": "BAD_REQUEST"
+      }
+    $type: |-
+      {
+        "description": "RFC 9457 Problem Details. status phải trùng mã HTTP trên status line.",
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "URI định danh loại lỗi.",
+            "format": "uri-reference"
+          },
+          "title": {
+            "type": "string",
+            "description": "Tiêu đề ngắn gọn mô tả nhóm lỗi."
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599,
+            "description": "HTTP status code; phải khớp status của response."
+          },
+          "detail": {
+            "type": "string",
+            "description": "Thông tin cụ thể của lỗi, không chứa dữ liệu nhạy cảm."
+          },
+          "instance": {
+            "type": "string",
+            "description": "URI xác định request bị lỗi (tùy chọn).",
+            "format": "uri-reference"
+          },
+          "code": {
+            "type": "string",
+            "description": "Mã lỗi nghiệp vụ riêng của DealHunter (phần mở rộng RFC 9457)."
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status"
+        ]
+      }
+order: 1000

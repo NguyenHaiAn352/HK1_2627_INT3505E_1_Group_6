@@ -1,0 +1,10 @@
+$kind: collection
+scripts:
+  - type: http:afterResponse
+    code: "pm.test(\"Status code is 200\", () => {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });"
+    language: text/javascript
+order: 9000
