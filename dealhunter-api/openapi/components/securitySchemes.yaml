@@ -2,4 +2,5 @@ BearerAuth:
   type: http
   scheme: bearer
   bearerFormat: JWT
+  x-bearerInfoFunc: api.controllers.auth.validate_bearer_token
   description: "Access token gửi qua header `Authorization: Bearer <access_token>`."
