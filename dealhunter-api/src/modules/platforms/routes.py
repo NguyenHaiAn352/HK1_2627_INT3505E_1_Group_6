@@ -9,8 +9,8 @@ from flask import Blueprint, request
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from src.api.extensions import db
-from src.api.models import Platform
+from api.extensions import db
+from api.models import Platform
 from src.modules.http import error_response, success_response
 from src.modules.security import role_required
 

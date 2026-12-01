@@ -8,8 +8,8 @@ from datetime import datetime
 from sqlalchemy import DateTime, ForeignKey, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
-from src.api.extensions import db
-from src.api.models.common import _created_at_column, _uuid_column
+from api.extensions import db
+from api.models.common import _created_at_column, _uuid_column
 
 
 class RefreshToken(db.Model):

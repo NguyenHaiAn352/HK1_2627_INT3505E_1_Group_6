@@ -5,9 +5,9 @@ import os
 from sqlalchemy import select
 from werkzeug.security import generate_password_hash
 
-from src.api.extensions import db
-from src.api.factory import create_app
-from src.api.models import Platform, User
+from api.extensions import db
+from api.factory import create_app
+from api.models import Platform, User
 
 ADMIN_EMAIL = "admin@dealhunter.vn"
 PLATFORMS = (
@@ -19,7 +19,7 @@ PLATFORMS = (
 
 def seed_data() -> None:
     app = create_app()
-    with app.app_context():
+    with app.app.app_context():
         admin = db.session.scalar(select(User).where(User.email == ADMIN_EMAIL))
         if admin is None:
             password = os.getenv("DEALHUNTER_ADMIN_PASSWORD")

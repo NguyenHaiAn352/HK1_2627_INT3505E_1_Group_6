@@ -20,8 +20,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from src.api.extensions import db
-from src.api.models.common import _created_at_column, _uuid_column
+from api.extensions import db
+from api.models.common import _created_at_column, _uuid_column
 
 
 class Notification(db.Model):
