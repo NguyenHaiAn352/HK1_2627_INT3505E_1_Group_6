@@ -1,0 +1,50 @@
+$kind: http-request
+name: 415 Unsupported Media Type
+url: "{{baseUrl}}/notifications/{{notificationId}}"
+method: PATCH
+body:
+  type: text
+  content: s
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 415\", () => {\r
+
+      \    pm.response.to.have.status(415);\r
+
+      });\r
+
+      \r
+
+      const error = pm.response.json();\r
+
+      \r
+
+      pm.expect(error).to.be.an(\"object\");\r
+
+      \r
+
+      pm.expect(error).to.have.property(\"type\");\r
+
+      pm.expect(error).to.have.property(\"title\");\r
+
+      pm.expect(error).to.have.property(\"status\");\r
+
+      pm.expect(error).to.have.property(\"code\");\r
+
+      \r
+
+      pm.expect(error.status).to.eql(415);\r
+
+      \r
+
+      pm.expect(error.type).to.be.a(\"string\");\r
+
+      pm.expect(error.title).to.be.a(\"string\");\r
+
+      pm.expect(error.code).to.be.a(\"string\");\r
+
+      \r
+
+      pm.expect(error.code).to.eql(\"UNSUPPORTED_MEDIA_TYPE\");"
+    language: text/javascript
+order: 5792

@@ -1,0 +1,40 @@
+$kind: http-request
+url: "{{baseUrl}}/users/me"
+method: GET
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 200\", function () {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      const response = pm.response.json();\r
+
+      \r
+
+      pm.test(\"Response must be an object\", function () {\r
+
+      \    pm.expect(response).to.be.an('object');\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Response has required fields\", function () {\r
+
+      \    pm.expect(response[0]).to.have.property('id');\r
+
+      \    pm.expect(response[0]).to.have.property('email');\r
+
+      \    pm.expect(response[0]).to.have.property('createdAt');\r
+
+      \    pm.expect(response[0]).to.have.property('updatedAt');\r
+
+      \    pm.expect(response[0]).to.have.property('role');\r
+
+      });"
+    language: text/javascript
+order: 1000

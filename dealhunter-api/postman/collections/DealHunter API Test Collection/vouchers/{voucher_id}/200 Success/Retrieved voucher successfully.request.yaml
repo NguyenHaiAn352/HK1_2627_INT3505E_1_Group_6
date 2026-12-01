@@ -1,0 +1,80 @@
+$kind: http-request
+url: "{{baseUrl}}/vouchers/{{voucherId}}"
+method: GET
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 200\", () => {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      const voucher = pm.response.json();\r
+
+      \r
+
+      pm.test(\"Response is object\", () => {\r
+
+      \    pm.expect(voucher).to.be.an(\"object\");\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Returned voucher matches request\", () => {\r
+
+      \    pm.expect(voucher.id)\r
+
+      \      .to.eql(pm.collectionVariables.get(\"voucherId\"));\r
+
+      });\r
+
+      \r
+
+      [\r
+
+      \    \"id\",\r
+
+      \    \"platform_id\",\r
+
+      \    \"dedup_key\",\r
+
+      \    \"title\",\r
+
+      \    \"discount_type\",\r
+
+      \    \"status\",\r
+
+      \    \"discount_version\",\r
+
+      \    \"created_at\",\r
+
+      \    \"updated_at\"\r
+
+      ].forEach(field => {\r
+
+      \    pm.expect(voucher).to.have.property(field);\r
+
+      });\r
+
+      \r
+
+      const uuidRegex =\r
+
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\r
+
+      \r
+
+      pm.expect(voucher.id)\r
+
+      \  .to.match(uuidRegex);\r
+
+      \r
+
+      pm.expect(voucher.platform_id)\r
+
+      \  .to.match(uuidRegex);"
+    language: text/javascript
+order: 1000

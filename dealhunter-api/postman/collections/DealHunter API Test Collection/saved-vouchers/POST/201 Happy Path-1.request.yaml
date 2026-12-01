@@ -1,0 +1,106 @@
+$kind: http-request
+name: 201 Happy Path
+url: "{{baseUrl}}/saved-vouchers"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: "{\r
+
+    \  \"user_id\": \"{{userId}}\",\r
+
+    \  \"voucher_id\": \"{{voucherId}}\"\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 201\", () => {\r
+
+      \    pm.response.to.have.status(201);\r
+
+      });\r
+
+      \r
+
+      const savedVoucher = pm.response.json();\r
+
+      \r
+
+      pm.test(\"Response is an object\", () => {\r
+
+      \    pm.expect(savedVoucher).to.be.an(\"object\");\r
+
+      });\r
+
+      \r
+
+      [\r
+
+      \  \"id\",\r
+
+      \  \"user_id\",\r
+
+      \  \"voucher_id\",\r
+
+      \  \"created_at\"\r
+
+      ].forEach(field => {\r
+
+      \r
+
+      \    pm.expect(savedVoucher)\r
+
+      \      .to.have.property(field);\r
+
+      \r
+
+      });\r
+
+      \r
+
+      pm.expect(savedVoucher.id)\r
+
+      \  .to.be.a(\"string\");\r
+
+      \r
+
+      pm.expect(savedVoucher.user_id)\r
+
+      \  .to.be.a(\"string\");\r
+
+      \r
+
+      pm.expect(savedVoucher.voucher_id)\r
+
+      \  .to.be.a(\"string\");\r
+
+      \r
+
+      pm.expect(savedVoucher.created_at)\r
+
+      \  .to.be.a(\"string\");\r
+
+      \r
+
+      pm.collectionVariables.set(\r
+
+      \    \"savedVoucherId\",\r
+
+      \    savedVoucher.id\r
+
+      );\r
+
+      \r
+
+      pm.expect(savedVoucher.user_id)\r
+
+      \  .to.eql(pm.environment.get(\"userId\"));\r
+
+      \r
+
+      pm.expect(savedVoucher.voucher_id)\r
+
+      \  .to.eql(pm.collectionVariables.get(\"voucherId\"));"
+    language: text/javascript
+order: 1000

@@ -1,0 +1,42 @@
+$kind: http-request
+url: "{{baseUrl}}/saved-vouchers/{{userId}}"
+method: GET
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 200\", () => {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      const vouchers = pm.response.json();\r
+
+      \r
+
+      pm.test(\"Response is an array\", () => {\r
+
+      \    pm.expect(vouchers).to.be.an(\"array\");\r
+
+      });\r
+
+      \r
+
+      vouchers.forEach(voucher => {\r
+
+      \r
+
+      \    pm.expect(voucher).to.have.property(\"id\");\r
+
+      \    pm.expect(voucher).to.have.property(\"user_id\");\r
+
+      \    pm.expect(voucher).to.have.property(\"voucher_id\");\r
+
+      \    pm.expect(voucher).to.have.property(\"created_at\");\r
+
+      \r
+
+      });"
+    language: text/javascript
+order: 1000

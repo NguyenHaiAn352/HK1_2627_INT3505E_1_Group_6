@@ -1,0 +1,136 @@
+$kind: http-request
+name: 200 Mark As Unread
+url: "{{baseUrl}}/notifications/{{notificationId}}"
+method: PATCH
+body:
+  type: json
+  content: "{\r\n  \"is_read\": false\r\n}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 200\", () => {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      const notification = pm.response.json();\r
+
+      \r
+
+      pm.test(\"Response is an object\", () => {\r
+
+      \    pm.expect(notification).to.be.an(\"object\");\r
+
+      });\r
+
+      \r
+
+      [\r
+
+      \    \"id\",\r
+
+      \    \"user_id\",\r
+
+      \    \"voucher_id\",\r
+
+      \    \"notification_type\",\r
+
+      \    \"event_key\",\r
+
+      \    \"title\",\r
+
+      \    \"message\",\r
+
+      \    \"is_read\",\r
+
+      \    \"created_at\"\r
+
+      ].forEach(field => {\r
+
+      \r
+
+      \    pm.expect(notification)\r
+
+      \      .to.have.property(field);\r
+
+      \r
+
+      });\r
+
+      \r
+
+      pm.expect(notification.id)\r
+
+      \  .to.be.a(\"string\");\r
+
+      \r
+
+      pm.expect(notification.user_id)\r
+
+      \  .to.be.a(\"string\");\r
+
+      \r
+
+      pm.expect(notification.voucher_id)\r
+
+      \  .to.be.a(\"string\");\r
+
+      \r
+
+      pm.expect(notification.notification_type)\r
+
+      \  .to.be.a(\"string\");\r
+
+      \r
+
+      pm.expect(notification.event_key)\r
+
+      \  .to.be.a(\"string\");\r
+
+      \r
+
+      pm.expect(notification.title)\r
+
+      \  .to.be.a(\"string\");\r
+
+      \r
+
+      pm.expect(notification.message)\r
+
+      \  .to.be.a(\"string\");\r
+
+      \r
+
+      pm.expect(notification.is_read)\r
+
+      \  .to.be.a(\"boolean\");\r
+
+      \r
+
+      pm.expect(notification.created_at)\r
+
+      \  .to.be.a(\"string\");\r
+
+      \r
+
+      pm.test(\"Marked as unread\", () => {\r
+
+      \    pm.expect(notification.is_read)\r
+
+      \      .to.eql(false);\r
+
+      });\r
+
+      \r
+
+      pm.expect(notification.id)\r
+
+      \  .to.eql(\r
+
+      \      pm.collectionVariables.get(\"notificationId\")\r
+
+      \  );"
+    language: text/javascript
+order: 2000

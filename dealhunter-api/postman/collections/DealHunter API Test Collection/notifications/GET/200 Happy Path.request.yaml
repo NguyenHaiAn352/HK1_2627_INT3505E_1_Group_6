@@ -1,0 +1,122 @@
+$kind: http-request
+url: "{{baseUrl}}/notifications?user_id={{userId}}"
+method: GET
+queryParams:
+  user_id: "{{userId}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 200\", () => {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      const notifications = pm.response.json();\r
+
+      \r
+
+      pm.test(\"Response is an array\", () => {\r
+
+      \    pm.expect(notifications).to.be.an(\"array\");\r
+
+      });\r
+
+      \r
+
+      notifications.forEach(notification => {\r
+
+      \r
+
+      \    pm.expect(notification).to.have.property(\"id\");\r
+
+      \    pm.expect(notification).to.have.property(\"user_id\");\r
+
+      \    pm.expect(notification).to.have.property(\"voucher_id\");\r
+
+      \    pm.expect(notification).to.have.property(\"notification_type\");\r
+
+      \    pm.expect(notification).to.have.property(\"event_key\");\r
+
+      \    pm.expect(notification).to.have.property(\"title\");\r
+
+      \    pm.expect(notification).to.have.property(\"message\");\r
+
+      \    pm.expect(notification).to.have.property(\"is_read\");\r
+
+      \    pm.expect(notification).to.have.property(\"created_at\");\r
+
+      \r
+
+      });\r
+
+      \r
+
+      notifications.forEach(notification => {\r
+
+      \r
+
+      \    pm.expect(notification.id).to.be.a(\"string\");\r
+
+      \    pm.expect(notification.user_id).to.be.a(\"string\");\r
+
+      \    pm.expect(notification.voucher_id).to.be.a(\"string\");\r
+
+      \r
+
+      \    pm.expect(notification.notification_type)\r
+
+      \      .to.be.a(\"string\");\r
+
+      \r
+
+      \    pm.expect(notification.event_key)\r
+
+      \      .to.be.a(\"string\");\r
+
+      \r
+
+      \    pm.expect(notification.title)\r
+
+      \      .to.be.a(\"string\");\r
+
+      \r
+
+      \    pm.expect(notification.message)\r
+
+      \      .to.be.a(\"string\");\r
+
+      \r
+
+      \    pm.expect(notification.is_read)\r
+
+      \      .to.be.a(\"boolean\");\r
+
+      \r
+
+      \    pm.expect(notification.created_at)\r
+
+      \      .to.be.a(\"string\");\r
+
+      });\r
+
+      \r
+
+      if (notifications.length > 0) {\r
+
+      \r
+
+      \    pm.collectionVariables.set(\r
+
+      \        \"notificationId\",\r
+
+      \        notifications[0].id\r
+
+      \    );\r
+
+      \r
+
+      }"
+    language: text/javascript
+order: 1000

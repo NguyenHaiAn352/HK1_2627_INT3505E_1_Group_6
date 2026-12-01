@@ -1,0 +1,36 @@
+$kind: http-request
+url: "{{baseUrl}}/vouchers?status=ACTIVE"
+method: GET
+queryParams:
+  status: ACTIVE
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 200\", () => {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Response is array\", () => {\r
+
+      \    pm.expect(vouchers).to.be.an(\"array\");\r
+
+      });\r
+
+      \r
+
+      const vouchers = pm.response.json();\r
+
+      \r
+
+      vouchers.forEach(voucher => {\r
+
+      \    pm.expect(voucher.status)\r
+
+      \      .to.eql(\"ACTIVE\");\r
+
+      });"
+    language: text/javascript
+order: 2000

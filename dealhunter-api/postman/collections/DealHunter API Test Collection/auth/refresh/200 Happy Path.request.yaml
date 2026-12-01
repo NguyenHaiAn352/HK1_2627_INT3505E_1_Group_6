@@ -1,0 +1,93 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/refresh"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"grant_type\": \"refresh_token\",\r
+
+    \    \"refresh_token\": \"{{refreshToken}}\"\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 200\", () => {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      const response = pm.response.json();\r
+
+      \r
+
+      [\r
+
+      \    \"access_token\",\r
+
+      \    \"token_type\",\r
+
+      \    \"expires_in\",\r
+
+      \    \"refresh_expires_in\"\r
+
+      ].forEach(field => {\r
+
+      \    pm.expect(response).to.have(field)\r
+
+      })\r
+
+      \r
+
+      pm.test(\"Required fields exist\", () => {\r
+
+      \    pm.expect(response.access_token).to.be.a(\"string\"),\r
+
+      \    pm.expect(response.token_type).to.be.a(\"string\"),\r
+
+      \    pm.expect(response.expires_in).to.be.a(\"string\"),\r
+
+      \    pm.expect(response.refresh_expires_in).to.be.a(\"integer\")\r
+
+      });\r
+
+      \r
+
+      pm.test(\"expires_in larger than 1\", () => {\r
+
+      \    pm.expect(response.expires_in).to.be.greaterThan(1)\r
+
+      });\r
+
+      \r
+
+      pm.test(\"refresh_expires_in larger than 1\", () => {\r
+
+      \    pm.expect(response.refresh_expires_in).to.be.greaterThan(1)\r
+
+      });\r
+
+      \r
+
+      pm.environment.set(\r
+
+      \    \"accessToken\",\r
+
+      \    response.access_token\r
+
+      );\r
+
+      \r
+
+      pm.environment.set(\r
+
+      \    \"refreshToken\",\r
+
+      \    response.refresh_token\r
+
+      );\r\n"
+    language: text/javascript
+order: 2094

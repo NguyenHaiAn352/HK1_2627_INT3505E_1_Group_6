@@ -1,0 +1,81 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/register"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"email\": \"{{userEmail}}\",\r
+
+    \    \"display_name\": \"Placeholder\",\r
+
+    \    \"password\": \"{{password}}\"\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 201\", () => {\r
+
+      \    pm.response.to.have.status(201);\r
+
+      });\r
+
+      \r
+
+      const response = pm.response.json();\r
+
+      \r
+
+      pm.test(\"Response is an object\", () => {\r
+
+      \    pm.expect(response).to.be.an(\"object\");\r
+
+      });\r
+
+      \r
+
+      [\r
+
+      \  \"id\",\r
+
+      \  \"email\",\r
+
+      \  \"role\",\r
+
+      \  \"created_at\",\r
+
+      \  \"updated_at\"\r
+
+      ].forEach(field => {\r
+
+      \r
+
+      \    pm.expect(response)\r
+
+      \      .to.have.property(field);\r
+
+      \r
+
+      });\r
+
+      \r
+
+      pm.environment.set(\r
+
+      \    \"accessToken\",\r
+
+      \    response.access_token\r
+
+      );\r
+
+      \r
+
+      pm.environment.set(\r
+
+      \    \"refreshToken\",\r
+
+      \    response.refresh_token\r
+
+      );"
+    language: text/javascript
+order: 3934

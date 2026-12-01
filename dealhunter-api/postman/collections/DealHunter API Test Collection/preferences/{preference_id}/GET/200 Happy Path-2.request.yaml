@@ -1,0 +1,63 @@
+$kind: http-request
+name: 200 Happy Path
+url: GET {{baseUrl}}/preferences/{{preferenceId}}
+method: GET
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 200\", () => {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      const pref = pm.response.json();\r
+
+      \r
+
+      pm.test(\"Response is an object\", () => {\r
+
+      \    pm.expect(pref).to.be.an(\"object\");\r
+
+      });\r
+
+      \r
+
+      [\r
+
+      \    \"id\",\r
+
+      \    \"user_id\",\r
+
+      \    \"is_active\",\r
+
+      \    \"created_at\",\r
+
+      \    \"updated_at\"\r
+
+      ].forEach(field => {\r
+
+      \    pm.expect(pref).to.have.property(field);\r
+
+      });\r
+
+      \r
+
+      pm.expect(pref.id).to.be.a(\"string\");\r
+
+      pm.expect(pref.user_id).to.be.a(\"string\");\r
+
+      pm.expect(pref.is_active).to.be.a(\"boolean\");\r
+
+      pm.expect(pref.created_at).to.be.a(\"string\");\r
+
+      pm.expect(pref.updated_at).to.be.a(\"string\");\r
+
+      \r
+
+      pm.expect(pref.id)\r
+
+      \    .to.eql(pm.collectionVariables.get(\"preferenceId\"));"
+    language: text/javascript
+order: 1537

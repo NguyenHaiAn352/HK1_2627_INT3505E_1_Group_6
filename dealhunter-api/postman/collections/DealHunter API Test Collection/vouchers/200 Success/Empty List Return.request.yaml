@@ -1,0 +1,22 @@
+$kind: http-request
+url: GET {{baseUrl}}/vouchers?keyword=this_should_never_exist_123456
+method: GET
+queryParams:
+  keyword: this_should_never_exist_123456
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 200\", () => {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      const vouchers = pm.response.json();\r
+
+      \r
+
+      pm.expect(vouchers).to.be.an(\"array\");"
+    language: text/javascript
+order: 3000

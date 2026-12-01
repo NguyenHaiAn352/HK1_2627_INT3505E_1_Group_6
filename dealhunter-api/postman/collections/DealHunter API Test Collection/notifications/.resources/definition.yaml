@@ -1,0 +1,7 @@
+$kind: collection
+description: ""
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+order: 8000
