@@ -12,17 +12,17 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from api.extensions import db
 from api.models import CollectionRun
-from src.modules.collectors.accesstrade_collector import (
+from modules.collectors.accesstrade_collector import (
     AccessTradeAPIError,
     AccesstradeAPICollector,
 )
-from src.modules.collectors.normalizer import (
+from modules.collectors.normalizer import (
     UnsupportedPlatformError,
     VoucherNormalizer,
 )
-from src.modules.http import error_response, success_response
-from src.modules.security import role_required
-from src.modules.vouchers.repository import VoucherRepository
+from modules.http import error_response, success_response
+from modules.security import role_required
+from modules.vouchers.repository import VoucherRepository
 
 logger = logging.getLogger(__name__)
 

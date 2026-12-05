@@ -1,10 +1,10 @@
 """External data collectors and normalizers."""
 
-from src.modules.collectors.accesstrade_collector import (
+from modules.collectors.accesstrade_collector import (
     AccessTradeAPIError,
     AccesstradeAPICollector,
 )
-from src.modules.collectors.normalizer import (
+from modules.collectors.normalizer import (
     UnsupportedPlatformError,
     VoucherNormalizer,
     parse_vnd_amount,

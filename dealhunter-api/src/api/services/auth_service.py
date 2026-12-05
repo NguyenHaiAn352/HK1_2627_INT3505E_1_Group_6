@@ -11,6 +11,7 @@ from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatc
 from flask import current_app
 from flask_jwt_extended import create_access_token
 from sqlalchemy.exc import IntegrityError
+from werkzeug.security import check_password_hash
 
 from api.database.connection import transaction
 from api.exceptions import ApiError, ErrorCode
@@ -115,16 +116,25 @@ class AuthService:
 
     def login(self, email, password):
         user = self.users.get_by_email(email.strip().lower())
+        legacy_hash = False
         try:
             valid_password = user is not None and _password_hasher.verify(
                 user.password_hash, password
             )
         except (InvalidHashError, VerificationError, VerifyMismatchError):
-            valid_password = False
+            try:
+                valid_password = user is not None and check_password_hash(
+                    user.password_hash, password
+                )
+                legacy_hash = valid_password
+            except (TypeError, ValueError):
+                valid_password = False
         if not valid_password:
             raise ApiError(ErrorCode.INVALID_CREDENTIALS)
 
         with self.unit_of_work():
+            if legacy_hash:
+                user.password_hash = _password_hasher.hash(password)
             pair, _ = self._new_pair(user)
         return pair
 

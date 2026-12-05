@@ -306,7 +306,7 @@ paths:
       tags: [CollectionRuns]
       operationId: api.controllers.collection_runs.sync_access_trade_now
       summary: Thu thập và đồng bộ AccessTrade ngay (Admin)
-      description: Chạy trực tiếp collector, normalizer và PostgreSQL upsert trong request.
+      description: Chạy trực tiếp collector, normalizer và PostgreSQL upsert trong request. Yêu cầu cấu hình ACCESSTRADE_ACCESS_KEY.
       security:
       - BearerAuth: []
       responses:
@@ -329,7 +329,7 @@ paths:
         '401': {$ref: '#/components/responses/ApiError'}
         '403': {$ref: '#/components/responses/ApiError'}
         '500': {$ref: '#/components/responses/ApiError'}
-        '502': {$ref: '#/components/responses/ApiError'}
+        '503': {$ref: '#/components/responses/ApiError'}
 
   /preferences:
     get:

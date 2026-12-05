@@ -1,6 +1,6 @@
 """Voucher persistence and domain operations."""
 
-from src.modules.vouchers.repository import (
+from modules.vouchers.repository import (
     NotificationCandidate,
     UpsertBatchResult,
     VoucherRepository,

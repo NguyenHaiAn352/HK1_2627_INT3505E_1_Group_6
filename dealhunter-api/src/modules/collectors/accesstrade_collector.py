@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import logging
 import os
+import time
 from collections.abc import Iterator, Mapping, Sequence
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from typing import Any
 
 import requests
@@ -13,8 +17,13 @@ class AccessTradeAPIError(RuntimeError):
     """Raised when AccessTrade returns a response the collector cannot use."""
 
 
+logger = logging.getLogger(__name__)
+
+
 class AccesstradeAPICollector:
     API_URL = "https://api.accesstrade.vn/v1/offers_informations"
+    RATE_LIMIT_RETRIES = 3
+    MAX_RETRY_WAIT_SECONDS = 60
 
     def __init__(
         self,
@@ -43,12 +52,31 @@ class AccesstradeAPICollector:
         """Fetch all configured pages and yield one row per coupon/deal."""
         page = 1
         while self.max_pages is None or page <= self.max_pages:
-            response = self.session.get(
-                self.API_URL,
-                headers={"Authorization": f"Token {self.access_key}"},
-                params={"page": page, "limit": self.limit},
-                timeout=self.timeout,
-            )
+            retry_count = 0
+            while True:
+                response = self.session.get(
+                    self.API_URL,
+                    headers={"Authorization": f"Token {self.access_key}"},
+                    params={"page": page, "limit": self.limit},
+                    timeout=self.timeout,
+                )
+                if response.status_code != 429:
+                    break
+                if retry_count >= self.RATE_LIMIT_RETRIES:
+                    response.raise_for_status()
+                delay = self._retry_delay_seconds(response, retry_count)
+                if delay > self.MAX_RETRY_WAIT_SECONDS:
+                    raise AccessTradeAPIError(
+                        "AccessTrade rate limit requires a longer wait; retry synchronization later."
+                    )
+                logger.warning(
+                    "AccessTrade rate limited page %s; retrying in %.1f seconds.",
+                    page,
+                    delay,
+                )
+                time.sleep(delay)
+                retry_count += 1
+
             response.raise_for_status()
             try:
                 payload = response.json()
@@ -98,6 +126,25 @@ class AccesstradeAPICollector:
                 flattened.append(row)
 
         return flattened
+
+    @staticmethod
+    def _retry_delay_seconds(response: requests.Response, retry_count: int) -> float:
+        retry_after = response.headers.get("Retry-After")
+        if retry_after:
+            try:
+                return max(float(retry_after), 0.0)
+            except ValueError:
+                try:
+                    retry_at = parsedate_to_datetime(retry_after)
+                    if retry_at.tzinfo is None:
+                        retry_at = retry_at.replace(tzinfo=timezone.utc)
+                    return max(
+                        (retry_at - datetime.now(timezone.utc)).total_seconds(),
+                        0.0,
+                    )
+                except (TypeError, ValueError, OverflowError):
+                    pass
+        return float(2**retry_count)
 
     @staticmethod
     def _extract_offers(payload: Any, page: int) -> list[Mapping[str, Any]]:
