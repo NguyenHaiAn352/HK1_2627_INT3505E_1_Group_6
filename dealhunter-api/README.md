@@ -245,6 +245,7 @@ export BASE_URL="http://127.0.0.1:8000/api/v1"
 | DATABASE_URL | Chuỗi kết nối PostgreSQL |
 | AUTO_CREATE_DB | Cho phép tự động khởi tạo các bảng |
 | DEALHUNTER_ADMIN_PASSWORD | Mật khẩu tài khoản quản trị ban đầu |
+| ACCESSTRADE_ACCESS_KEY | Access Token của AccessTrade Publisher API |
 | BASE_URL | Địa chỉ gốc của API local |
 
 **Lưu ý:**
@@ -255,6 +256,21 @@ export BASE_URL="http://127.0.0.1:8000/api/v1"
 - Cấu hình JWT secret phải nhất quán giữa các tiến trình backend.
 
 ## 6. Khởi tạo Database Schema
+
+Project đã có sẵn các migration trong `alembic/`; không chạy `db init` lần nữa. Từ PowerShell tại thư mục `dealhunter-api`, áp dụng schema mới nhất (bao gồm các cột xác thực cần cho đăng nhập Admin):
+
+```powershell
+python -m flask --app manage:app db upgrade
+```
+
+Khi thay đổi model trong tương lai, tạo và áp dụng migration bằng:
+
+```powershell
+python -m flask --app manage:app db migrate -m "describe schema change"
+python -m flask --app manage:app db upgrade
+```
+
+`manage.py` là entry point Flask CLI cho các lệnh migration; ứng dụng HTTP vẫn khởi động bằng `python -m api`.
 
 Thực hiện khởi tạo các bảng thông qua Application Factory:
 
@@ -441,7 +457,7 @@ Request body:
 }
 ```
 
-HTTP status mong đợi sau khi Auth Service được tích hợp:
+HTTP status mong đợi:
 
 ```text
 200 OK
@@ -561,6 +577,24 @@ Kết quả mong đợi khi thông báo tồn tại và thuộc người dùng h
 ```
 
 Các API yêu cầu xác thực phải được cung cấp Bearer Token hợp lệ. Nếu không có Access Token, hệ thống phải trả về `401 Unauthorized`.
+
+### 9.5. Đồng bộ voucher từ AccessTrade
+
+Đặt Access Token của AccessTrade trong file `.env` tại thư mục `dealhunter-api` hoặc cấu hình trong PowerShell trước khi khởi động server:
+
+```powershell
+$env:ACCESSTRADE_ACCESS_KEY = "YOUR_ACCESS_TRADE_TOKEN"
+```
+
+Không chia sẻ hoặc commit token này. Khởi động API bằng `python -m api`, đăng nhập Admin theo mục 9.2, rồi gửi request sau với Bearer Token vừa nhận:
+
+```http
+POST {{base_url}}/collection-jobs/sync-now
+```
+
+Request này chạy đồng bộ ngay trong HTTP request: lấy tất cả các trang offer, chuẩn hóa và lưu/cập nhật voucher. Response `200` chứa `collection_run_id`, `total_fetched`, `inserted_count`, `updated_count` và `skipped_count`. Offer từ merchant không hỗ trợ hoặc dữ liệu không hợp lệ sẽ bị bỏ qua; `skipped_count` là số bản ghi không được insert/update.
+
+Các lỗi xác thực trả về `401` hoặc `403`. Lỗi giới hạn tần suất `429` từ AccessTrade được thử lại tối đa 3 lần, tôn trọng `Retry-After` nếu có. Nếu AccessTrade hoặc PostgreSQL vẫn không sẵn sàng, API trả `503`; kiểm tra Access Token, kết nối database và log của server. Sau khi đồng bộ, dùng `GET {{base_url}}/vouchers` để xem voucher đã lưu.
 
 ## 10. Tạo voucher mẫu phục vụ kiểm thử
 

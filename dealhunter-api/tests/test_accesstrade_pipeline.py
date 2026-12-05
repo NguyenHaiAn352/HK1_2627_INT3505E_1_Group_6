@@ -4,10 +4,10 @@ import re
 import unittest
 from datetime import datetime, timezone
 from decimal import Decimal
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
-from src.modules.collectors.accesstrade_collector import AccesstradeAPICollector
-from src.modules.collectors.normalizer import VoucherNormalizer, parse_vnd_amount
+from modules.collectors.accesstrade_collector import AccesstradeAPICollector
+from modules.collectors.normalizer import VoucherNormalizer, parse_vnd_amount
 
 
 class AccessTradePipelineTests(unittest.TestCase):
@@ -148,6 +148,28 @@ class AccessTradePipelineTests(unittest.TestCase):
             {"Authorization": "Token test-key"},
         )
         self.assertEqual(session.get.call_args_list[1].kwargs["params"]["page"], 2)
+
+    def test_retries_rate_limited_page_after_retry_after_delay(self) -> None:
+        rate_limited = Mock()
+        rate_limited.status_code = 429
+        rate_limited.headers = {"Retry-After": "2"}
+        successful = Mock()
+        successful.status_code = 200
+        successful.json.return_value = {"data": []}
+        session = Mock()
+        session.get.side_effect = [rate_limited, successful]
+        collector = AccesstradeAPICollector(
+            "test-key", session=session, limit=1
+        )
+
+        with patch(
+            "modules.collectors.accesstrade_collector.time.sleep"
+        ) as sleep:
+            result = collector.fetch_flattened()
+
+        self.assertEqual(result, [])
+        self.assertEqual(session.get.call_count, 2)
+        sleep.assert_called_once_with(2.0)
 
 
 if __name__ == "__main__":

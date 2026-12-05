@@ -70,7 +70,7 @@ class VoucherRepository(VoucherReadRepository):
     """Full voucher repository, including the existing atomic collector upsert."""
 
     def upsert_batch(self, collection_run_id, vouchers, *, total_fetched=None):
-        from src.modules.vouchers.repository import VoucherRepository as BatchRepository
+        from modules.vouchers.repository import VoucherRepository as BatchRepository
 
         return BatchRepository().upsert_batch(
             collection_run_id,

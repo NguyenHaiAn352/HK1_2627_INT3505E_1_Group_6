@@ -1,5 +1,6 @@
 """Collection run orchestration for scheduled, queued, and immediate runs."""
 
+import logging
 from datetime import datetime, timezone
 
 from api.database.connection import transaction
@@ -9,6 +10,9 @@ from api.repositories.catalog_repository import CatalogRepository
 from api.repositories.collection_run_repository import CollectionRunRepository
 from api.repositories.voucher_repository import VoucherRepository
 from api.services.saved_voucher_services import parse_uuid
+from modules.collectors.normalizer import UnsupportedPlatformError
+
+logger = logging.getLogger(__name__)
 
 
 def _run_data(run):
@@ -84,22 +88,34 @@ class CollectionService:
             status="RUNNING",
             started_at=datetime.now(timezone.utc),
         )
-        with self.unit_of_work():
-            self.repository.add(run)
+        run_id = None
         try:
-            self._collect_and_store(run.id)
+            with self.unit_of_work():
+                self.repository.add(run)
+                run_id = run.id
+            if run_id is None:
+                raise RuntimeError("Collection run was not assigned an ID.")
+            self._collect_and_store(run_id)
         except Exception as exc:
-            self._mark_failed(run.id, "AccessTrade collection failed.")
+            logger.exception("AccessTrade sync failed for collection run %s.", run_id)
+            if run_id is not None:
+                try:
+                    self._mark_failed(run_id, "AccessTrade collection failed.")
+                except Exception:
+                    logger.exception(
+                        "Could not mark AccessTrade collection run %s as failed.",
+                        run_id,
+                    )
             raise ApiError(
                 ErrorCode.SERVICE_UNAVAILABLE,
                 "The AccessTrade collection is temporarily unavailable.",
             ) from exc
-        final_run = self.repository.get(run.id)
+        final_run = self.repository.get(run_id)
         fetched = final_run.total_fetched if final_run else 0
         inserted = final_run.inserted_count if final_run else 0
         updated = final_run.updated_count if final_run else 0
         return {
-            "collection_run_id": run.id,
+            "collection_run_id": run_id,
             "total_fetched": fetched,
             "inserted_count": inserted,
             "updated_count": updated,
@@ -126,11 +142,18 @@ class CollectionService:
         return {"id": str(run_id), "status": final_run.status if final_run else "FAILED"}
 
     def _collect_and_store(self, run_id, *, platform_slug=None):
-        from src.modules.collectors.accesstrade_collector import AccesstradeAPICollector
-        from src.modules.collectors.normalizer import VoucherNormalizer
+        from modules.collectors.accesstrade_collector import AccesstradeAPICollector
+        from modules.collectors.normalizer import VoucherNormalizer
         raw_rows = AccesstradeAPICollector().fetch_flattened()
         normalizer = VoucherNormalizer()
-        normalized = [normalizer.normalize(row) for row in raw_rows]
+        normalized = []
+        for row in raw_rows:
+            try:
+                normalized.append(normalizer.normalize(row))
+            except UnsupportedPlatformError as exc:
+                logger.info("Skipping unsupported AccessTrade offer: %s", exc)
+            except ValueError as exc:
+                logger.warning("Skipping invalid AccessTrade offer: %s", exc)
         if platform_slug is not None:
             normalized = [
                 row for row in normalized

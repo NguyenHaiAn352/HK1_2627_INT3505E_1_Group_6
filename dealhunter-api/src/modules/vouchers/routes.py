@@ -15,8 +15,8 @@ from sqlalchemy.exc import IntegrityError
 
 from api.extensions import db
 from api.models import Voucher
-from src.modules.http import error_response, success_response
-from src.modules.security import role_required
+from modules.http import error_response, success_response
+from modules.security import role_required
 
 vouchers_bp = Blueprint("vouchers", __name__, url_prefix="/api/v1/vouchers")
 

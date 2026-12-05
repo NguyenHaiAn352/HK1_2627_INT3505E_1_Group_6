@@ -11,7 +11,7 @@ from flask_jwt_extended import get_jwt_identity, jwt_required
 
 from api.extensions import db
 from api.models import User
-from src.modules.http import error_response
+from modules.http import error_response
 
 ViewFunction = TypeVar("ViewFunction", bound=Callable[..., ResponseReturnValue])
 
