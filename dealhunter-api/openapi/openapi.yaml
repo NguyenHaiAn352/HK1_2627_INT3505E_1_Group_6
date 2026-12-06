@@ -176,6 +176,27 @@ paths:
         description: Tìm trong title hoặc code.
         schema: {type: string}
         example: điện thoại
+      - name: min_discount
+        in: query
+        description: Lọc discount_value từ giá trị này trở lên; nên kết hợp discount_type để so sánh cùng đơn vị.
+        schema: {type: number, minimum: 0}
+        example: 50000
+      - name: max_min_order
+        in: query
+        description: Chỉ lấy voucher có min_order_value không lớn hơn giá trị này.
+        schema: {type: number, minimum: 0}
+        example: 200000
+      - name: sort_by
+        in: query
+        schema:
+          type: string
+          enum: [created_at, expiry_date, discount_value, min_order_value, title]
+          default: created_at
+        example: expiry_date
+      - name: sort_order
+        in: query
+        schema: {type: string, enum: [asc, desc], default: desc}
+        example: asc
       - name: page
         in: query
         schema: {type: integer, minimum: 1, default: 1}
@@ -716,8 +737,8 @@ paths:
           example: 550e8400-e29b-41d4-a716-446655440001
         - name: status
           in: query
-          schema: { type: string, maxLength: 20 }
-          example: ACTIVE
+          schema: { type: string, enum: [PENDING, RUNNING, SUCCESS, FAILED] }
+          example: SUCCESS
       responses:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
@@ -732,8 +753,8 @@ paths:
                 - id: 550e8400-e29b-41d4-a716-446655440006
                   platform_id: 550e8400-e29b-41d4-a716-446655440001
                   source_type: ACCESSTRADE
-                  triggered_by: MANUAL
-                  status: COMPLETED
+                  triggered_by: ADMIN
+                  status: SUCCESS
                   total_fetched: 150
                   inserted_count: 20
                   updated_count: 40
@@ -777,8 +798,8 @@ paths:
                 id: 550e8400-e29b-41d4-a716-446655440006
                 platform_id: 550e8400-e29b-41d4-a716-446655440001
                 source_type: ACCESSTRADE
-                triggered_by: MANUAL
-                status: QUEUED
+                triggered_by: ADMIN
+                status: PENDING
                 total_fetched: 0
                 inserted_count: 0
                 updated_count: 0
@@ -822,8 +843,8 @@ paths:
                 id: 550e8400-e29b-41d4-a716-446655440006
                 platform_id: 550e8400-e29b-41d4-a716-446655440001
                 source_type: ACCESSTRADE
-                triggered_by: MANUAL
-                status: COMPLETED
+                triggered_by: ADMIN
+                status: SUCCESS
                 total_fetched: 150
                 inserted_count: 20
                 updated_count: 40
@@ -835,6 +856,79 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "500":
           $ref: "#/components/responses/InternalServerError"
+
+  /collection-jobs:
+    get:
+      tags: [CollectionRuns]
+      operationId: api.controllers.collection_runs.list_collection_jobs
+      security:
+      - BearerAuth: []
+      summary: Liệt kê các job đồng bộ theo trang
+      parameters:
+        - name: platform_id
+          in: query
+          schema: { type: string, format: uuid }
+        - name: status
+          in: query
+          schema: { type: string, enum: [PENDING, RUNNING, SUCCESS, FAILED] }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: page_size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: Trang job đồng bộ, mới nhất trước.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CollectionRunListEnvelope"
+              example:
+                success: true
+                data:
+                  - id: 550e8400-e29b-41d4-a716-446655440006
+                    platform_id: null
+                    source_type: ACCESSTRADE
+                    triggered_by: ADMIN
+                    status: SUCCESS
+                    total_fetched: 150
+                    inserted_count: 20
+                    updated_count: 40
+                    error_message: null
+                    started_at: "2026-11-23T09:00:00+07:00"
+                    finished_at: "2026-11-23T09:05:00+07:00"
+                error: null
+                meta:
+                  timestamp: "2026-11-23T09:05:00+07:00"
+                  page: 1
+                  page_size: 20
+                  total: 1
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
+
+  /collection-jobs/{run_id}:
+    get:
+      tags: [CollectionRuns]
+      operationId: api.controllers.collection_runs.get_collection_job
+      security:
+      - BearerAuth: []
+      summary: Xem trạng thái và số liệu một job đồng bộ
+      parameters:
+        - $ref: "#/components/parameters/RunId"
+      responses:
+        '200':
+          description: Chi tiết job đồng bộ.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CollectionRun" }
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
 
   /auth/register:
     post:
@@ -1702,8 +1796,8 @@ components:
         id: { type: string, format: uuid, readOnly: true }
         platform_id: { type: string, format: uuid, nullable: true }
         source_type: { type: string, maxLength: 30, default: ACCESSTRADE }
-        triggered_by: { type: string, maxLength: 30 }
-        status: { type: string, maxLength: 20 }
+        triggered_by: { type: string, enum: [SCHEDULER, ADMIN] }
+        status: { type: string, enum: [PENDING, RUNNING, SUCCESS, FAILED] }
         total_fetched: { type: integer, minimum: 0, default: 0 }
         inserted_count: { type: integer, minimum: 0, default: 0 }
         updated_count: { type: integer, minimum: 0, default: 0 }
@@ -1711,6 +1805,18 @@ components:
         started_at: { type: string, format: date-time, readOnly: true }
         finished_at:
           { type: string, format: date-time, nullable: true, readOnly: true }
+
+    CollectionRunListEnvelope:
+      type: object
+      required: [success, data, error, meta]
+      properties:
+        success: { type: boolean, enum: [true] }
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/CollectionRun" }
+        error: { type: object, nullable: true }
+        meta: { $ref: "#/components/schemas/ApiMeta" }
+      additionalProperties: false
 
     CollectionRunCreate:
       type: object

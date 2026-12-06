@@ -1,4 +1,5 @@
 from celery import Celery
+from celery.schedules import crontab
 
 from api.config import Config
 
@@ -14,4 +15,20 @@ celery_app.conf.update(
     result_serializer="json",
     accept_content=["json"],
     imports=("api.tasks.collection_tasks",),
+    timezone="Asia/Ho_Chi_Minh",
+    enable_utc=True,
+    beat_schedule={
+        "accesstrade-sync-morning": {
+            "task": "api.tasks.collection_tasks.enqueue_scheduled_collection",
+            "schedule": crontab(hour=8, minute=0),
+        },
+        "accesstrade-sync-evening": {
+            "task": "api.tasks.collection_tasks.enqueue_scheduled_collection",
+            "schedule": crontab(hour=20, minute=0),
+        },
+        "expire-vouchers-daily": {
+            "task": "api.tasks.collection_tasks.expire_vouchers",
+            "schedule": crontab(hour=0, minute=15),
+        },
+    },
 )

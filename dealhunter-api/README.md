@@ -264,6 +264,8 @@ export BASE_URL="http://127.0.0.1:8000/api/v1"
 | AUTO_CREATE_DB | Cho phép tự động khởi tạo các bảng |
 | DEALHUNTER_ADMIN_PASSWORD | Mật khẩu tài khoản quản trị ban đầu |
 | ACCESSTRADE_ACCESS_KEY | Access Token của AccessTrade Publisher API |
+| CELERY_BROKER_URL | Redis broker cho Celery, mặc định `redis://localhost:6379/0` |
+| CELERY_RESULT_BACKEND | Redis result backend, mặc định `redis://localhost:6379/1` |
 | BASE_URL | Địa chỉ gốc của API local |
 
 **Lưu ý:**
@@ -433,6 +435,41 @@ http://127.0.0.1:8000/api/v1
 ```
 
 Giữ terminal này hoạt động trong quá trình kiểm thử bằng Postman.
+
+### 8.1. Chạy Redis, Celery Worker và Celery Beat
+
+Celery cần Redis. Mở Docker Desktop, sau đó tạo Redis container một lần:
+
+```powershell
+docker run -d --name dealhunter-redis -p 127.0.0.1:6379:6379 redis:7-alpine
+```
+
+Nếu container đã tồn tại nhưng đang dừng:
+
+```powershell
+docker start dealhunter-redis
+```
+
+Mở hai terminal PowerShell riêng tại thư mục `dealhunter-api`. Trong mỗi terminal, kích hoạt virtualenv và đặt `PYTHONPATH`:
+
+```powershell
+& ..\.venv\Scripts\Activate.ps1
+$env:PYTHONPATH = "$PWD\src"
+```
+
+Trong terminal thứ nhất, chạy Worker (dùng pool `solo` cho môi trường Windows):
+
+```powershell
+celery -A api.tasks.celery_app:celery_app worker --loglevel=INFO --pool=solo
+```
+
+Trong terminal thứ hai, chạy Beat:
+
+```powershell
+celery -A api.tasks.celery_app:celery_app beat --loglevel=INFO
+```
+
+Giữ cả hai terminal và Redis hoạt động. Chỉ chạy **một** Celery Beat để tránh lịch bị thực thi trùng. Theo giờ Việt Nam (`Asia/Ho_Chi_Minh`), Beat đưa đồng bộ AccessTrade vào queue lúc **08:00 và 20:00** mỗi ngày; job cập nhật voucher hết hạn chạy lúc **00:15** mỗi ngày. Worker phải đang chạy để xử lý các job trong queue. Nếu cấu hình Neon, cả API và Worker cần dùng cùng `DATABASE_URL` trong `.env`.
 
 ## 9. Kiểm thử API bằng Postman
 
@@ -650,6 +687,22 @@ Các bước này kết nối API local hiện tại với Neon. Thay đổi `DA
    Một lượt đồng bộ hoàn tất có `status = 'SUCCESS'`; xem các cột `inserted_count` và `updated_count` để xác nhận số voucher được ghi/cập nhật.
 
 Neon làm database chung không tự làm API local truy cập được từ máy đồng đội: `127.0.0.1` chỉ trỏ về máy đang chạy API. Để cả team dùng qua API, cần triển khai backend lên máy chủ có HTTPS, cấu hình `DATABASE_URL` của Neon và `ACCESSTRADE_ACCESS_KEY` trong secrets của máy chủ, rồi chia sẻ địa chỉ API cùng tài khoản riêng cho từng thành viên. Không chia sẻ connection string hoặc file `.env`; không mở database Neon công khai để mọi người kết nối trực tiếp.
+
+### 9.7. Theo dõi job đồng bộ qua API
+
+Các endpoint quản lý job yêu cầu Bearer Token của Admin:
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| POST | `/collection-runs` | Đưa một lượt đồng bộ thủ công vào Celery queue; trả `202 Accepted` |
+| GET | `/collection-jobs` | Liệt kê job theo trang; có thể lọc bằng `platform_id` hoặc `status` |
+| GET | `/collection-jobs/{run_id}` | Xem trạng thái và số liệu một job |
+| GET | `/collection-runs` | Endpoint tương thích cũ, trả danh sách không phân trang |
+| GET | `/collection-runs/{run_id}` | Endpoint tương thích cũ để xem chi tiết lượt đồng bộ |
+
+`GET /collection-jobs` nhận `page` (mặc định `1`) và `page_size` (mặc định `20`, tối đa `100`). Ví dụ: `GET /collection-jobs?status=SUCCESS&page=2&page_size=10`. Response dùng envelope chuẩn; `meta` có `page`, `page_size` và `total`.
+
+`POST /collection-jobs/sync-now` là endpoint đồng bộ trực tiếp, chạy chờ trong HTTP request; để xử lý bất đồng bộ và theo dõi tiến độ, dùng `POST /collection-runs`. Trạng thái job: `PENDING`, `RUNNING`, `SUCCESS` hoặc `FAILED`. Lịch tự động chỉ hoạt động khi Redis, Worker và Beat đều đang chạy như mục 8.1.
 
 ## 10. Tạo voucher mẫu phục vụ kiểm thử
 
@@ -985,5 +1038,6 @@ Các thành phần đã được xác nhận trong môi trường local:
 - Kiểm thử GET với Access Token hợp lệ.
 - Kiểm thử HTTP 401 khi thiếu Access Token.
 - Kiểm thử HTTP 404 khi tài nguyên không tồn tại.
+- Đã cấu hình Celery Beat cho hai lượt đồng bộ hằng ngày và một lượt quét voucher hết hạn; cần Redis, Worker và Beat chạy liên tục để thực thi thực tế.
 
 Các chức năng Authentication, thao tác ghi dữ liệu, sinh thông báo NEW_MATCH và luồng nghiệp vụ end-to-end cần được xác nhận đầy đủ sau khi hoàn tất tích hợp giữa các module.

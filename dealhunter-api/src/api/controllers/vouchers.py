@@ -9,6 +9,10 @@ def list_vouchers(
     status="ACTIVE",
     discount_type=None,
     q=None,
+    min_discount=None,
+    max_min_order=None,
+    sort_by="created_at",
+    sort_order="desc",
     page=1,
     page_size=20,
 ):
@@ -21,6 +25,10 @@ def list_vouchers(
         status=status,
         discount_type=discount_type,
         keyword=q.strip() if q else None,
+        min_discount=min_discount,
+        max_min_order=max_min_order,
+        sort_by=sort_by,
+        sort_order=sort_order,
         page=page,
         page_size=page_size,
     )

@@ -41,35 +41,71 @@ class CollectionService:
         self.unit_of_work = unit_of_work
 
     def list_runs(self, requested_by=None, platform_id=None, status=None):
-        if platform_id is not None:
-            platform_id = parse_uuid(platform_id)
+        platform_id, status = self._validate_run_filters(platform_id, status)
         rows = self.repository.list(platform_id=platform_id, status=status)
         return [_run_data(row) for row in rows]
+
+    def list_runs_page(
+        self, requested_by=None, platform_id=None, status=None, page=1, page_size=20
+    ):
+        platform_id, status = self._validate_run_filters(platform_id, status)
+        page = max(int(page), 1)
+        page_size = min(max(int(page_size), 1), 100)
+        offset = (page - 1) * page_size
+        rows = self.repository.list(
+            platform_id=platform_id,
+            status=status,
+            limit=page_size,
+            offset=offset,
+        )
+        total = self.repository.count(platform_id=platform_id, status=status)
+        return {
+            "items": [_run_data(row) for row in rows],
+            "page": page,
+            "page_size": page_size,
+            "total": total,
+        }
+
+    @staticmethod
+    def _validate_run_filters(platform_id, status):
+        if platform_id is not None:
+            platform_id = parse_uuid(platform_id)
+        if status is not None and status not in {
+            "PENDING", "RUNNING", "SUCCESS", "FAILED"
+        }:
+            raise ApiError(ErrorCode.BAD_REQUEST, "Invalid collection run status.")
+        return platform_id, status
 
     def get_run(self, requested_by=None, run_id=None):
         run = self.repository.get(parse_uuid(run_id))
         return _run_data(run) if run is not None else None
 
-    def trigger_run(self, requested_by, platform_id=None):
+    def trigger_run(self, requested_by, platform_id=None, *, triggered_by="ADMIN"):
+        if triggered_by not in {"ADMIN", "SCHEDULER"}:
+            raise ApiError(ErrorCode.BAD_REQUEST, "Invalid collection run trigger.")
         if platform_id is not None:
             platform_id = parse_uuid(platform_id)
             if self.platforms.get_platform(platform_id) is None:
                 raise ApiError(ErrorCode.NOT_FOUND, "Platform not found.")
+        started_at = datetime.now(timezone.utc)
         run = CollectionRun(
             platform_id=platform_id,
             source_type="ACCESSTRADE",
-            triggered_by="ADMIN",
+            triggered_by=triggered_by,
             status="PENDING",
+            started_at=started_at,
         )
         with self.unit_of_work():
             self.repository.add(run)
+            run_id = run.id
+            queued_run = _run_data(run)
 
         try:
             from api.tasks.collection_tasks import collect_platforms
-            collect_platforms.delay(str(run.id))
+            collect_platforms.delay(str(run_id))
         except Exception as exc:
             with self.unit_of_work():
-                persisted = self.repository.get(run.id)
+                persisted = self.repository.get(run_id)
                 if persisted is not None:
                     persisted.status = "FAILED"
                     persisted.error_message = "Collection queue is unavailable."
@@ -78,7 +114,7 @@ class CollectionService:
                 ErrorCode.SERVICE_UNAVAILABLE,
                 "The collection job could not be queued.",
             ) from exc
-        return _run_data(run)
+        return queued_run
 
     def sync_access_trade_now(self, requested_by):
         run = CollectionRun(

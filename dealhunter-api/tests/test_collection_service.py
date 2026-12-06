@@ -142,6 +142,24 @@ class CollectionServiceTests(TestCase):
 
         self.assertEqual(raised.exception.status, 503)
 
+    def test_scheduled_collection_run_is_marked_and_queued(self):
+        runs = _CollectionRunRepository()
+        service = CollectionService(
+            repository=runs,
+            unit_of_work=nullcontext,
+        )
+
+        with patch("api.tasks.collection_tasks.collect_platforms.delay") as enqueue:
+            result = service.trigger_run(
+                requested_by=None,
+                triggered_by="SCHEDULER",
+            )
+
+        run = runs.get(result["id"])
+        self.assertEqual(run.triggered_by, "SCHEDULER")
+        self.assertEqual(run.status, "PENDING")
+        enqueue.assert_called_once_with(str(result["id"]))
+
     def test_login_upgrades_seeded_werkzeug_password_hash_and_issues_admin_jwt(self):
         admin = SimpleNamespace(
             id=uuid4(),
