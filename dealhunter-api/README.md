@@ -224,6 +224,24 @@ export DATABASE_URL="$(python -c 'import os; from urllib.parse import quote; pri
 
 Biến `DATABASE_URL` cung cấp thông tin kết nối PostgreSQL cho SQLAlchemy.
 
+#### Kết nối Neon
+
+Để dùng PostgreSQL trên Neon thay cho Docker local:
+
+1. Mở project trên Neon Console, chọn **Connect**, chọn đúng branch, database và role.
+2. Sao chép connection string do Neon cung cấp. Không đưa connection string vào Git, ảnh chụp màn hình hoặc chat.
+3. Trong file `.env` ở thư mục `dealhunter-api`, đặt `DATABASE_URL` bằng connection string đó. Dùng chuỗi có SSL (`sslmode=require`); nếu mật khẩu có ký tự đặc biệt, URL-encode mật khẩu trước khi đưa vào URL.
+
+Ví dụ định dạng (thay bằng connection string của project, không dùng nguyên giá trị mẫu):
+
+```dotenv
+DATABASE_URL="postgresql+psycopg2://USER:PASSWORD@HOST/DBNAME?sslmode=require"
+```
+
+Neon cung cấp endpoint trực tiếp và endpoint có connection pool (hostname có hậu tố `-pooler`). Dùng endpoint trực tiếp khi chạy migration; endpoint `-pooler` phù hợp cho API chạy thường xuyên hoặc có nhiều kết nối. Với môi trường local ít kết nối, có thể dùng endpoint trực tiếp cho cả hai.
+
+`.env` chỉ nhận các dòng `TEN_BIEN=gia_tri`; không dán lệnh PowerShell, JSON request hoặc nội dung khác vào file. Không commit `.env`.
+
 ### 5.2. Cho phép tự động khởi tạo database schema
 
 ```bash
@@ -257,11 +275,15 @@ export BASE_URL="http://127.0.0.1:8000/api/v1"
 
 ## 6. Khởi tạo Database Schema
 
-Project đã có sẵn các migration trong `alembic/`; không chạy `db init` lần nữa. Từ PowerShell tại thư mục `dealhunter-api`, áp dụng schema mới nhất (bao gồm các cột xác thực cần cho đăng nhập Admin):
+Project đã có sẵn các migration trong `alembic/`; không chạy `db init` lần nữa. Từ PowerShell tại thư mục `dealhunter-api`, đặt `PYTHONPATH` và chạy migration:
 
 ```powershell
+$env:PYTHONPATH = "$PWD\src"
 python -m flask --app manage:app db upgrade
+python -m flask --app manage:app db current
 ```
+
+Lệnh này chạy trên database được cấu hình trong `.env`. Nếu vừa chuyển từ Docker local sang Neon, hãy xác nhận `DATABASE_URL` trỏ tới hostname Neon trước khi chạy. Migration tạo schema trên Neon nhưng không sao chép các hàng dữ liệu từ database local.
 
 Khi thay đổi model trong tương lai, tạo và áp dụng migration bằng:
 
@@ -596,6 +618,39 @@ Request này chạy đồng bộ ngay trong HTTP request: lấy tất cả các 
 
 Các lỗi xác thực trả về `401` hoặc `403`. Lỗi giới hạn tần suất `429` từ AccessTrade được thử lại tối đa 3 lần, tôn trọng `Retry-After` nếu có. Nếu AccessTrade hoặc PostgreSQL vẫn không sẵn sàng, API trả `503`; kiểm tra Access Token, kết nối database và log của server. Sau khi đồng bộ, dùng `GET {{base_url}}/vouchers` để xem voucher đã lưu.
 
+### 9.6. Dùng Neon làm database chung
+
+Các bước này kết nối API local hiện tại với Neon. Thay đổi `DATABASE_URL` không tự chuyển dữ liệu đang có ở Docker/PostgreSQL local; nếu dữ liệu chưa có trên Neon, hãy chạy lại đồng bộ AccessTrade sau khi cấu hình Neon.
+
+1. Tạo/cập nhật `DATABASE_URL` theo mục 5.1, rồi dừng API đang chạy bằng `Ctrl+C` để API không giữ kết nối tới database cũ.
+2. Tại terminal PowerShell ở thư mục `dealhunter-api`, chạy migration và seed:
+
+   ```powershell
+   $env:PYTHONPATH = "$PWD\src"
+   Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
+   python -m flask --app manage:app db upgrade
+   python -m flask --app manage:app db current
+   python scripts\seed_data.py
+   ```
+
+   `Remove-Item` xóa biến `DATABASE_URL` chỉ trong terminal hiện tại để Flask đọc giá trị trong `.env`. Không chạy lệnh này nếu bạn chủ ý cấu hình kết nối bằng biến môi trường thay vì `.env`.
+
+3. Khởi động API lại bằng `python -m api`. API phải khởi động sau khi `.env` đã trỏ tới Neon. Nếu cần đồng bộ mới, gửi `POST /api/v1/collection-jobs/sync-now` theo mục 9.5 và chờ response hoàn tất.
+4. Kiểm tra dữ liệu bằng `GET http://127.0.0.1:8000/api/v1/vouchers?status=ALL&page=1&page_size=20`, hoặc trong Neon Console → **SQL Editor** chạy:
+
+   ```sql
+   SELECT COUNT(*) AS voucher_count FROM public.vouchers;
+
+   SELECT status, total_fetched, inserted_count, updated_count, error_message, started_at
+   FROM public.collection_runs
+   ORDER BY started_at DESC
+   LIMIT 5;
+   ```
+
+   Một lượt đồng bộ hoàn tất có `status = 'SUCCESS'`; xem các cột `inserted_count` và `updated_count` để xác nhận số voucher được ghi/cập nhật.
+
+Neon làm database chung không tự làm API local truy cập được từ máy đồng đội: `127.0.0.1` chỉ trỏ về máy đang chạy API. Để cả team dùng qua API, cần triển khai backend lên máy chủ có HTTPS, cấu hình `DATABASE_URL` của Neon và `ACCESSTRADE_ACCESS_KEY` trong secrets của máy chủ, rồi chia sẻ địa chỉ API cùng tài khoản riêng cho từng thành viên. Không chia sẻ connection string hoặc file `.env`; không mở database Neon công khai để mọi người kết nối trực tiếp.
+
 ## 10. Tạo voucher mẫu phục vụ kiểm thử
 
 Nếu bảng `vouchers` chưa có dữ liệu, có thể thêm voucher mẫu vào PostgreSQL để kiểm thử Saved Vouchers API.
@@ -670,6 +725,15 @@ Sao chép UUID của voucher vừa tạo vào biến `voucher_id` trong Postman.
 docker exec -it dealhunter-postgres \
   psql -U dealhunter -d dealhunter \
   -c "SELECT id, code, title, status FROM vouchers;"
+```
+
+Khi database đang dùng Neon, có thể kiểm tra tại Neon Console → **SQL Editor** thay vì chạy lệnh Docker:
+
+```sql
+SELECT id, code, title, status, created_at
+FROM public.vouchers
+ORDER BY created_at DESC
+LIMIT 50;
 ```
 
 ### Kiểm tra danh sách voucher đã lưu
