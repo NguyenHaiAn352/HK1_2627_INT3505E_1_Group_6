@@ -38,7 +38,8 @@ _PERCENT_DISCOUNT_RE = re.compile(
     r"giảm\s*(?P<amount>\d+(?:[.,]\d+)?)\s*%", re.IGNORECASE
 )
 _MIN_ORDER_RE = re.compile(
-    rf"(?:đơn(?:\s*hàng)?\s*từ|cho\s*đơn|từ)\s*(?P<amount>{_AMOUNT})",
+    rf"(?:đơn(?:\s*hàng)?\s*(?:từ|tối\s*thiểu)|cho\s*đơn(?:\s*hàng)?|tối\s*thiểu|từ)"
+    rf"\s*(?P<amount>{_AMOUNT})",
     re.IGNORECASE,
 )
 _MAX_DISCOUNT_RE = re.compile(

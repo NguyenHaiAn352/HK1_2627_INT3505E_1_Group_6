@@ -2,6 +2,7 @@
 
 import re
 from datetime import date, datetime, time, timezone
+from decimal import Decimal, InvalidOperation
 
 from api.database.connection import transaction
 from api.exceptions import ApiError, ErrorCode
@@ -42,6 +43,18 @@ def _parse_datetime(value, field):
         raise ApiError(ErrorCode.BAD_REQUEST, f"{field} must be an ISO date or datetime.") from exc
 
 
+def _parse_nonnegative_decimal(value, field):
+    if value is None:
+        return None
+    try:
+        parsed = Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError) as exc:
+        raise ApiError(ErrorCode.BAD_REQUEST, f"{field} must be a non-negative number.") from exc
+    if not parsed.is_finite() or parsed < 0:
+        raise ApiError(ErrorCode.BAD_REQUEST, f"{field} must be a non-negative number.")
+    return parsed
+
+
 def _voucher_data(voucher):
     return {
         "id": voucher.id,
@@ -78,7 +91,9 @@ class VoucherService:
 
     def list_vouchers(
         self, platform_id=None, status="ACTIVE", discount_type=None,
-        keyword=None, expiry_from=None, page=1, page_size=20, limit=None, offset=None,
+        keyword=None, expiry_from=None, min_discount=None, max_min_order=None,
+        sort_by="created_at", sort_order="desc", page=1, page_size=20,
+        limit=None, offset=None,
     ):
         if platform_id:
             platform_id = parse_uuid(platform_id)
@@ -88,6 +103,14 @@ class VoucherService:
             raise ApiError(ErrorCode.BAD_REQUEST, "Invalid discount_type filter.")
         if expiry_from:
             expiry_from = _parse_datetime(expiry_from, "expiry_from")
+        min_discount = _parse_nonnegative_decimal(min_discount, "min_discount")
+        max_min_order = _parse_nonnegative_decimal(max_min_order, "max_min_order")
+        if sort_by not in {
+            "created_at", "expiry_date", "discount_value", "min_order_value", "title"
+        }:
+            raise ApiError(ErrorCode.BAD_REQUEST, "Invalid sort_by value.")
+        if sort_order not in {"asc", "desc"}:
+            raise ApiError(ErrorCode.BAD_REQUEST, "sort_order must be 'asc' or 'desc'.")
         page = max(int(page), 1)
         page_size = min(max(int(page_size), 1), 100)
         limit = min(max(int(limit), 1), 100) if limit is not None else page_size
@@ -98,9 +121,13 @@ class VoucherService:
             discount_type=discount_type,
             keyword=keyword,
             expiry_from=expiry_from,
+            min_discount=min_discount,
+            max_min_order=max_min_order,
         )
         rows = self.repository.list_vouchers(
             **count_filters,
+            sort_by=sort_by,
+            sort_order=sort_order,
             limit=limit,
             offset=offset,
         )
@@ -115,6 +142,11 @@ class VoucherService:
     def get_voucher(self, voucher_id):
         voucher = self.repository.find_by_id(parse_uuid(voucher_id))
         return _voucher_data(voucher) if voucher is not None else None
+
+    def expire_vouchers(self, now=None):
+        now = now or datetime.now(timezone.utc)
+        with self.unit_of_work():
+            return self.repository.expire_active_vouchers(now)
 
     def update_voucher(self, voucher_id, updated_by=None, **values):
         voucher_id = parse_uuid(voucher_id)

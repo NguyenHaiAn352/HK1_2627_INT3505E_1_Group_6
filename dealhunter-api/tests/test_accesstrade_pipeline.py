@@ -66,6 +66,25 @@ class AccessTradePipelineTests(unittest.TestCase):
         self.assertEqual(normalized["min_order_value"], Decimal("200000.00"))
         self.assertEqual(normalized["max_discount"], Decimal("100000.00"))
 
+    def test_extracts_minimum_order_with_minimum_phrase_and_grouped_amounts(self) -> None:
+        normalizer = VoucherNormalizer()
+        samples = (
+            ("cho đơn tối thiểu 29,000,000 VNĐ", Decimal("29000000.00")),
+            ("cho đơn hàng tối thiểu 29.000.000 VNĐ", Decimal("29000000.00")),
+        )
+
+        for description, expected in samples:
+            with self.subTest(description=description):
+                normalized = normalizer.normalize(
+                    {
+                        "merchant": "shopeevn",
+                        "name": f"Giảm 8,500,000 VNĐ {description}",
+                        "coupons": [],
+                    }
+                )
+
+                self.assertEqual(normalized["min_order_value"], expected)
+
     def test_empty_coupons_create_a_deal_without_a_code(self) -> None:
         flattened = AccesstradeAPICollector.flatten_offers(
             [

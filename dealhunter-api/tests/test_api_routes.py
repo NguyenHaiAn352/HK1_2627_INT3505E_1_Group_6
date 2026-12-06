@@ -1,6 +1,7 @@
 """Focused tests for Connexion route registration and Admin authorization."""
 
 import unittest
+from datetime import datetime, timezone
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -15,6 +16,41 @@ class _AdminAuthService:
 
 
 class _CollectionService:
+    @staticmethod
+    def list_runs(requested_by, platform_id=None, status=None):
+        return []
+
+    @staticmethod
+    def list_runs_page(
+        requested_by,
+        platform_id=None,
+        status=None,
+        page=1,
+        page_size=20,
+    ):
+        return {
+            "items": [],
+            "page": page,
+            "page_size": page_size,
+            "total": 0,
+        }
+
+    @staticmethod
+    def get_run(requested_by, run_id):
+        return {
+            "id": run_id,
+            "platform_id": None,
+            "source_type": "ACCESSTRADE",
+            "triggered_by": "ADMIN",
+            "status": "SUCCESS",
+            "total_fetched": 2,
+            "inserted_count": 1,
+            "updated_count": 1,
+            "error_message": None,
+            "started_at": datetime.now(timezone.utc),
+            "finished_at": datetime.now(timezone.utc),
+        }
+
     @staticmethod
     def sync_access_trade_now(requested_by):
         return {
@@ -49,6 +85,47 @@ class ApiRouteTests(unittest.TestCase):
         response = self.client.get("/api/v1/users")
 
         self.assertEqual(response.status_code, 401)
+
+    def test_collection_jobs_routes_require_admin_auth(self):
+        self.assertEqual(
+            self.client.get("/api/v1/collection-jobs").status_code,
+            401,
+        )
+        self.assertEqual(
+            self.client.get(f"/api/v1/collection-jobs/{uuid4()}").status_code,
+            401,
+        )
+
+    def test_collection_jobs_list_route_uses_service_for_admin(self):
+        with self.api.app.app_context():
+            token = create_access_token(identity=str(uuid4()))
+
+        response = self.client.get(
+            "/api/v1/collection-jobs?status=SUCCESS&page=3&page_size=7",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertTrue(payload["success"])
+        self.assertEqual(payload["data"], [])
+        self.assertEqual(payload["meta"]["page"], 3)
+        self.assertEqual(payload["meta"]["page_size"], 7)
+        self.assertEqual(payload["meta"]["total"], 0)
+
+    def test_collection_job_detail_route_returns_service_result_for_admin(self):
+        run_id = str(uuid4())
+        with self.api.app.app_context():
+            token = create_access_token(identity=str(uuid4()))
+
+        response = self.client.get(
+            f"/api/v1/collection-jobs/{run_id}",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["id"], run_id)
+        self.assertEqual(response.json()["status"], "SUCCESS")
 
     def test_collection_sync_route_invokes_registered_service_for_admin(self):
         with self.api.app.app_context():
