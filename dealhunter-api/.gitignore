@@ -6,3 +6,4 @@ openapi/package.json
 openapi/commponents
 openapi/paths
 *.pyc
+command.docx
