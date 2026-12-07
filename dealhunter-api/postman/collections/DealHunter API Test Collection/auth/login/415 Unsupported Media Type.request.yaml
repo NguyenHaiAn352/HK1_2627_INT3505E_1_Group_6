@@ -42,7 +42,7 @@ scripts:
 
       pm.test(\"Correct error metadata\", () => {\r
 
-      \    pm.expect(body.code).to.eql(\"UNSUPPORTED_MEDIA_TYPE\");\r
+      \    pm.expect(error.code).to.eql(\"UNSUPPORTED_MEDIA_TYPE\");\r
 
       });"
     language: text/javascript
