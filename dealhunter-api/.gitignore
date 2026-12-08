@@ -16,3 +16,12 @@ node_modules/
 neon.ts
 package-lock.json
 package.json
+# Frontend dependencies and build artifacts
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.local
+
+# Track frontend package manifests
+!frontend/package.json
+!frontend/package-lock.json
