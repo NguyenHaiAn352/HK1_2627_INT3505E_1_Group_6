@@ -66,6 +66,15 @@ Các câu lệnh trong tài liệu này được thực hiện trên Git Bash c�
 
 Để dựng container của hệ thống trên máy tính locally:
 
+Chuyển sang thư mục chứa folder:
+
+```bash
+cd "...\dealhunter-api"
+export PYTHONPATH="$(cygpath -w "$PWD/src")"
+```
+
+Xay dựng container:
+
 ```bash
 docker compose up --pull always --build -d
 docker compose exec web flask --app manage db upgrade
@@ -103,6 +112,8 @@ Danh sách nền tảng được khởi tạo:
 - Shopee
 - Tiki
 - Lazada
+
+Và một voucher/notification gắn liền với tài khoản admin
 
 Kiểm tra danh sách nền tảng:
 

@@ -1,0 +1,78 @@
+$kind: http-request
+url: "{{baseUrl}}/platforms?status=ACTIVE"
+method: GET
+queryParams:
+  status: ACTIVE
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 200\", () => {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      const responseJson = pm.response.json();\r
+
+      const platforms = responseJson.data;\r
+
+      \r
+
+      pm.test(\"Response has data array\", () => {\r
+
+      \    pm.expect(responseJson).to.have.property(\"data\");\r
+
+      \    pm.expect(platforms).to.be.an(\"array\");\r
+
+      });\r
+
+      \r
+
+      if (Array.isArray(platforms)) {\r
+
+      \    platforms.forEach(platform => {\r
+
+      \        pm.test(`Platform ${platform.name} has required fields`, () => {\r
+
+      \            pm.expect(platform.id).to.be.a(\"string\");\r
+
+      \            pm.expect(platform.name).to.be.a(\"string\");\r
+
+      \            pm.expect(platform.slug).to.be.a(\"string\");\r
+
+      \            pm.expect(platform.status).to.be.a(\"string\");\r
+
+      \            pm.expect(platform.id).to.match(/^[0-9a-f-]{36}$/i);\r
+
+      \            pm.expect(Date.parse(platform.created_at)).to.not.be.NaN;\r
+
+      \            pm.expect(Date.parse(platform.updated_at)).to.not.be.NaN;\r
+
+      \        });\r
+
+      \        pm.test('Platform ${platform,name} status is ACTIVE', () => {\r
+
+      \            pm.expect(platform.status).to.equal(\"ACTIVE\");\r
+
+      \        })\r
+
+      \    });\r
+
+      \r
+
+      \    if (platforms.length > 0) {\r
+
+      \        pm.collectionVariables.set(\r
+
+      \            \"platformId\",\r
+
+      \            platforms[0].id\r
+
+      \        );\r
+
+      \    }\r
+
+      }\r\n"
+    language: text/javascript
+order: 2000

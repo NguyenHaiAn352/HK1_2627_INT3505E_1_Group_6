@@ -1,14 +1,9 @@
 $kind: http-request
-name: 400 Invalid Platform Id
-url: "{{baseUrl}}/collection-runs"
-method: POST
-body:
-  type: json
-  content: "{\r
-
-    \  \"platform_iddd\": \"11111111-1111-1111-1111-111111111111\"\r
-
-    }"
+name: 400 Invalid Status
+url: "{{baseUrl}}/collection-runs?status=abc"
+method: GET
+queryParams:
+  status: abc
 scripts:
   - type: afterResponse
     code: "pm.test(\"Status code is 400\", () => {\r
@@ -51,4 +46,4 @@ scripts:
 
       pm.expect(error.code).to.eql(\"BAD_REQUEST\");"
     language: text/javascript
-order: 3000
+order: 5000

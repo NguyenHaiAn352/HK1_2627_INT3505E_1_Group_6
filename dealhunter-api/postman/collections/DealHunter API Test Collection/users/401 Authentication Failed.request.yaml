@@ -1,11 +1,6 @@
 $kind: http-request
-url: "{{baseUrl}}/users?"
+url: "{{baseUrl}}/users"
 method: GET
-queryParams:
-  - key: ""
-    value: null
-    disabled: false
-    description: ""
 scripts:
   - type: afterResponse
     code: "pm.test(\"Status code is 401\", () => {\r
@@ -40,4 +35,4 @@ scripts:
 
       });"
     language: text/javascript
-order: 4000
+order: 6000

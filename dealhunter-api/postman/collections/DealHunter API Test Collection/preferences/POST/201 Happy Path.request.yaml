@@ -7,8 +7,6 @@ body:
   type: json
   content: "{\r
 
-    \  \"user_id\": \"{{userId}}\",\r
-
     \  \"platform_id\": \"{{platformId}}\",\r
 
     \  \"keyword\": \"điện thoại\",\r

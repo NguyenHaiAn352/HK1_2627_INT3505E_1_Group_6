@@ -1,8 +1,7 @@
 $kind: http-request
-url: "{{baseUrl}}/preferences?user_id={{userId}}"
+name: 200 Happy Path
+url: "{{baseUrl}}/preferences"
 method: GET
-queryParams:
-  user_id: "{{userId}}"
 scripts:
   - type: afterResponse
     code: "pm.test(\"Status code is 200\", () => {\r
@@ -89,4 +88,4 @@ scripts:
 
       }"
     language: text/javascript
-order: 1000
+order: 1200

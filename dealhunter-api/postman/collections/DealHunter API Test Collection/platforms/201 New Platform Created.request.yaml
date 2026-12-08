@@ -1,0 +1,25 @@
+$kind: http-request
+url: "{{baseUrl}}/platforms"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"external_merchant_id\": \"string\",\r
+
+    \  \"name\": \"string\",\r
+
+    \  \"slug\": \"string\",\r
+
+    \  \"logo_url\": \"string\",\r
+
+    \  \"base_url\": \"string\",\r
+
+    \  \"status\": \"ACTIVE\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+order: 3001

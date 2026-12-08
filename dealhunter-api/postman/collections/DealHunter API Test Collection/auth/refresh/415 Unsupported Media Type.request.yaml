@@ -2,7 +2,7 @@ $kind: http-request
 url: "{{baseUrl}}/auth/refresh"
 method: POST
 body:
-  type: json
+  type: text
   content: "{\r
 
     \    \"grant_type\": \"refresh_token\",\r

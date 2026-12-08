@@ -3,4 +3,4 @@ url: GET {{baseUrl}}/vouchers?discount_type=ROFL2027
 method: GET
 queryParams:
   discount_type: ROFL2027
-order: 5000
+order: 6000
