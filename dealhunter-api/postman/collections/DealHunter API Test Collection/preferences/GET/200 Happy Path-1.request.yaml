@@ -1,0 +1,91 @@
+$kind: http-request
+name: 200 Happy Path
+url: "{{baseUrl}}/preferences"
+method: GET
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 200\", () => {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      const preferences = pm.response.json();\r
+
+      \r
+
+      pm.test(\"Response is an array\", () => {\r
+
+      \    pm.expect(preferences).to.be.an(\"array\");\r
+
+      });\r
+
+      \r
+
+      preferences.forEach(pref => {\r
+
+      \r
+
+      \    pm.expect(pref).to.have.property(\"id\");\r
+
+      \    pm.expect(pref).to.have.property(\"user_id\");\r
+
+      \    pm.expect(pref).to.have.property(\"is_active\");\r
+
+      \    pm.expect(pref).to.have.property(\"created_at\");\r
+
+      \    pm.expect(pref).to.have.property(\"updated_at\");\r
+
+      \r
+
+      });\r
+
+      \r
+
+      preferences.forEach(pref => {\r
+
+      \r
+
+      \    pm.expect(pref.id).to.be.a(\"string\");\r
+
+      \r
+
+      \    pm.expect(pref.user_id).to.be.a(\"string\");\r
+
+      \r
+
+      \    pm.expect(pref.is_active).to.be.a(\"boolean\");\r
+
+      \r
+
+      \    pm.expect(pref.created_at).to.be.a(\"string\");\r
+
+      \r
+
+      \    pm.expect(pref.updated_at).to.be.a(\"string\");\r
+
+      \r
+
+      });\r
+
+      \r
+
+      if (preferences.length > 0) {\r
+
+      \r
+
+      \    pm.collectionVariables.set(\r
+
+      \        \"preferenceId\",\r
+
+      \        preferences[0].id\r
+
+      \    );\r
+
+      \r
+
+      }"
+    language: text/javascript
+order: 1200

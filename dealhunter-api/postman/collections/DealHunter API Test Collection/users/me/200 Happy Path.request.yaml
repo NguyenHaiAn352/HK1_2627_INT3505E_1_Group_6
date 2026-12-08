@@ -1,6 +1,13 @@
 $kind: http-request
 url: "{{baseUrl}}/users/me"
 method: GET
+body:
+  type: json
+  content: ""
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
 scripts:
   - type: afterResponse
     code: "pm.test(\"Status code is 200\", function () {\r
@@ -25,15 +32,15 @@ scripts:
 
       pm.test(\"Response has required fields\", function () {\r
 
-      \    pm.expect(response[0]).to.have.property('id');\r
+      \    pm.expect(response).to.have.property('id');\r
 
-      \    pm.expect(response[0]).to.have.property('email');\r
+      \    pm.expect(response).to.have.property('email');\r
 
-      \    pm.expect(response[0]).to.have.property('createdAt');\r
+      \    pm.expect(response).to.have.property('created_at');\r
 
-      \    pm.expect(response[0]).to.have.property('updatedAt');\r
+      \    pm.expect(response).to.have.property('updated_at');\r
 
-      \    pm.expect(response[0]).to.have.property('role');\r
+      \    pm.expect(response).to.have.property('role');\r
 
       });"
     language: text/javascript

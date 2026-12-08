@@ -1,13 +1,13 @@
 name: Local Environment
 values:
   - key: baseUrl
-    value: 'http://127.0.0.1:8000/api/v1'
+    value: 'http://localhost:8000/api/v1'
   - key: userEmail
     value: test@example.com
   - key: password
     value: password1234
   - key: accessToken
-    value: ''
+    secret: true
   - key: refreshToken
     value: ''
   - key: adminEmail
@@ -15,5 +15,9 @@ values:
   - key: adminPassword
     value: adminpassword
   - key: userId
+    value: ''
+  - key: normalAccessToken
+    secret: true
+  - key: normalRefreshToken
     value: ''
 color: 0

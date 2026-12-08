@@ -47,6 +47,7 @@ def list_collection_jobs(
     token_info=None,
 ):
     principal = require_admin(user, token_info)
+
     result = invoke_service(
         "collection_service",
         "list_runs_page",
@@ -56,11 +57,15 @@ def list_collection_jobs(
         page=page,
         page_size=page_size,
     )
-    if not isinstance(result, dict) or not isinstance(result.get("items"), list):
+
+    if not isinstance(result, dict) or not isinstance(
+        result.get("items"), list
+    ):
         raise ApiError(
             ErrorCode.INTERNAL_SERVER_ERROR,
             "Collection service trả về trang job không hợp lệ.",
         )
+
     return ok(
         success_envelope(
             result["items"],

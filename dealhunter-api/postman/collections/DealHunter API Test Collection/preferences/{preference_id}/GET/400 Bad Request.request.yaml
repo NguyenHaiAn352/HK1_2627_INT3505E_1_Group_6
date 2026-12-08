@@ -1,5 +1,5 @@
 $kind: http-request
-url: GET {{baseUrl}}/preferences/not-a-uuid
+url: "{{baseUrl}}/preferences/not-a-uuid"
 method: GET
 scripts:
   - type: afterResponse

@@ -8,8 +8,6 @@ body:
   type: json
   content: "{\r
 
-    \  \"user_id\": \"{{userId}}\",\r
-
     \  \"voucher_id\": \"{{voucherId}}\"\r
 
     }"

@@ -1,0 +1,68 @@
+$kind: http-request
+url: "{{baseUrl}}/users?per_page=1&page=2"
+method: GET
+queryParams:
+  per_page: "1"
+  page: "2"
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 200\", function () {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      const response = pm.response.json();\r
+
+      \r
+
+      pm.test(\"Response must be an object\", function () {\r
+
+      \    pm.expect(response).to.be.an('object');\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Response must contain items, page, per_page, and total\",
+      function () {\r
+
+      \    pm.expect(response).to.have.property('items').that.is.an('array');\r
+
+      \    pm.expect(response).to.have.property('per_page');\r
+
+      \    pm.expect(response).to.have.property('page');\r
+
+      \    pm.expect(response).to.have.property('total');\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Items should contain required fields\", function () {\r
+
+      \    if (response.items && response.items.length > 0) {\r
+
+      \        const item = response.items[0];\r
+
+      \        pm.expect(item).to.have.property('id');\r
+
+      \        pm.expect(item).to.have.property('email');\r
+
+      \        pm.expect(item).to.have.property('created_at');\r
+
+      \        pm.expect(item).to.have.property('updated_at');\r
+
+      \        pm.expect(item).to.have.property('role');\r
+
+      \    }\r
+
+      });"
+    language: text/javascript
+order: 3000

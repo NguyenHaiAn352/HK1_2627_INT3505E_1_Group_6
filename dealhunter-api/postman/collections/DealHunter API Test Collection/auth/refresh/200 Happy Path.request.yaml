@@ -12,82 +12,40 @@ body:
     }"
 scripts:
   - type: afterResponse
-    code: "pm.test(\"Status code is 200\", () => {\r
+    code: |-
+      pm.test("Status code is 200", () => {
+          pm.response.to.have.status(200);
+      });
 
-      \    pm.response.to.have.status(200);\r
+      if (pm.response.code === 200) {
+          const response = pm.response.json();
 
-      });\r
+          [
+              "access_token",
+              "token_type",
+              "expires_in",
+              "refresh_expires_in"
+          ].forEach(field => {
+              pm.expect(response).to.have.property(field);
+          });
 
-      \r
+          pm.test("Required fields exist", () => {
+              pm.expect(response.access_token).to.be.a("string");
+              pm.expect(response.token_type).to.be.a("string");
+              pm.expect(response.expires_in).to.be.a("number");
+              pm.expect(response.refresh_expires_in).to.be.a("number");
+          });
 
-      const response = pm.response.json();\r
+          pm.test("expires_in larger than 1", () => {
+              pm.expect(response.expires_in).to.be.greaterThan(1);
+          });
 
-      \r
+          pm.test("refresh_expires_in larger than 1", () => {
+              pm.expect(response.refresh_expires_in).to.be.greaterThan(1);
+          });
 
-      [\r
-
-      \    \"access_token\",\r
-
-      \    \"token_type\",\r
-
-      \    \"expires_in\",\r
-
-      \    \"refresh_expires_in\"\r
-
-      ].forEach(field => {\r
-
-      \    pm.expect(response).to.have(field)\r
-
-      })\r
-
-      \r
-
-      pm.test(\"Required fields exist\", () => {\r
-
-      \    pm.expect(response.access_token).to.be.a(\"string\"),\r
-
-      \    pm.expect(response.token_type).to.be.a(\"string\"),\r
-
-      \    pm.expect(response.expires_in).to.be.a(\"string\"),\r
-
-      \    pm.expect(response.refresh_expires_in).to.be.a(\"integer\")\r
-
-      });\r
-
-      \r
-
-      pm.test(\"expires_in larger than 1\", () => {\r
-
-      \    pm.expect(response.expires_in).to.be.greaterThan(1)\r
-
-      });\r
-
-      \r
-
-      pm.test(\"refresh_expires_in larger than 1\", () => {\r
-
-      \    pm.expect(response.refresh_expires_in).to.be.greaterThan(1)\r
-
-      });\r
-
-      \r
-
-      pm.environment.set(\r
-
-      \    \"accessToken\",\r
-
-      \    response.access_token\r
-
-      );\r
-
-      \r
-
-      pm.environment.set(\r
-
-      \    \"refreshToken\",\r
-
-      \    response.refresh_token\r
-
-      );\r\n"
+          pm.environment.set("accessToken", response.access_token);
+          pm.environment.set("refreshToken", response.refresh_token);
+      }
     language: text/javascript
 order: 2094

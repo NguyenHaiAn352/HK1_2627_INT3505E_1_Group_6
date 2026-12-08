@@ -1,0 +1,67 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/login"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"email\": \"{{adminEmail}}\",\r
+
+    \  \"password\": \"{{adminPassword}}\"\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 200\", () => {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      const body = pm.response.json();\r
+
+      \r
+
+      pm.test(\"Required fields exist\", () => {\r
+
+      \    pm.expect(body).to.have.property(\"access_token\");\r
+
+      \    pm.expect(body).to.have.property(\"refresh_token\");\r
+
+      \    pm.expect(body).to.have.property(\"token_type\");\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Token type is Bearer\", () => {\r
+
+      \    pm.expect(body.token_type)\r
+
+      \        .to.eql(\"Bearer\");\r
+
+      });\r
+
+      \r
+
+      pm.environment.set(\r
+
+      \    \"accessToken\",\r
+
+      \    body.access_token\r
+
+      );\r
+
+      \r
+
+      pm.environment.set(\r
+
+      \    \"refreshToken\",\r
+
+      \    body.refresh_token\r
+
+      );"
+    language: text/javascript
+order: 8000
