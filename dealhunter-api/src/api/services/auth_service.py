@@ -15,7 +15,6 @@ from werkzeug.security import check_password_hash
 
 from api.database.connection import transaction
 from api.exceptions import ApiError, ErrorCode
-
 from api.models import RefreshToken, User
 from api.repositories.refresh_token_repository import RefreshTokenRepository
 from api.repositories.user_repository import UserReadRepository
