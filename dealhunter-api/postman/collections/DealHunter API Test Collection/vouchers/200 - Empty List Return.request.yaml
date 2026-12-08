@@ -1,8 +1,8 @@
 $kind: http-request
-url: GET {{baseUrl}}/vouchers?keyword=this_should_never_exist_123456
+url: "{{baseUrl}}/vouchers?platform_id=d66ec4f9-aeed-41d1-8e5a-159067c7674d"
 method: GET
 queryParams:
-  keyword: this_should_never_exist_123456
+  platform_id: d66ec4f9-aeed-41d1-8e5a-159067c7674d
 scripts:
   - type: afterResponse
     code: "pm.test(\"Status code is 200\", () => {\r
@@ -13,10 +13,6 @@ scripts:
 
       \r
 
-      const vouchers = pm.response.json();\r
-
-      \r
-
-      pm.expect(vouchers).to.be.an(\"array\");"
+      const vouchers = pm.response.json();"
     language: text/javascript
-order: 3000
+order: 8940

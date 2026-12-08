@@ -9,3 +9,10 @@ openapi/paths
 command.docx
 .vscode
 .coverage
+__pycache__
+.neon
+node_modules/
+.env.local
+neon.ts
+package-lock.json
+package.json

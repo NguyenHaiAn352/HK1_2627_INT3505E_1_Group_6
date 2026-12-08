@@ -2,53 +2,43 @@ $kind: http-request
 name: 200 No Query
 url: "{{baseUrl}}/users"
 method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
 scripts:
   - type: afterResponse
-    code: "pm.test(\"Status code is 200\", function () {\r
+    code: |-
+      pm.test("Status code is 200", function () {
+          pm.response.to.have.status(200);
+      });
 
-      \    pm.response.to.have.status(200);\r
+      const response = pm.response.json();
 
-      });\r
+      pm.test("Response must be an object", function () {
+          pm.expect(response).to.be.an('object');
+      });
 
-      \r
+      pm.test("Response must contain items, page, per_page, and total", function () {
+          pm.expect(response).to.have.property('items').that.is.an('array');
+          pm.expect(response).to.have.property('per_page');
+          pm.expect(response).to.have.property('page');
+          pm.expect(response).to.have.property('total');
+      });
 
-      const response = pm.response.json();\r
+      pm.test("Items should contain required fields", function () {
+          if (response.items && response.items.length > 0) {
+              const item = response.items[0];
+              pm.expect(item).to.have.property('id');
+              pm.expect(item).to.have.property('email');
+              pm.expect(item).to.have.property('created_at');
+              pm.expect(item).to.have.property('updated_at');
+              pm.expect(item).to.have.property('role');
+          }
+      });
 
-      \r
-
-      pm.test(\"Response must be an array\", function () {\r
-
-      \    pm.expect(response).to.be.an('array');\r
-
-      });\r
-
-      \r
-
-      pm.test(\"Array must contain items containing objects, page, per_page, and
-      user according to schema\", function () {\r
-
-      \    pm.expect(response).to.have.property('items');\r
-
-      \    pm.expect(response).to.have.property('per_page');\r
-
-      \    pm.expect(response).to.have.property('page');\r
-
-      \    pm.expect(response).to.have.property('total');\r
-
-      \    pm.expect(response[0]).to.have.property('id');\r
-
-      \    pm.expect(response[0]).to.have.property('email');\r
-
-      \    pm.expect(response[0]).to.have.property('createdAt');\r
-
-      \    pm.expect(response[0]).to.have.property('updatedAt');\r
-
-      \    pm.expect(response[0]).to.have.property('role');\r
-
-      });\r
-
-      \r
-
-      pm.collectionVariables.set(\"userId\", response[0].id);"
+      if (response.items && response.items.length > 0) {
+          pm.collectionVariables.set("userId", response.items[0].id);
+      }
     language: text/javascript
-order: 2414
+order: 2000

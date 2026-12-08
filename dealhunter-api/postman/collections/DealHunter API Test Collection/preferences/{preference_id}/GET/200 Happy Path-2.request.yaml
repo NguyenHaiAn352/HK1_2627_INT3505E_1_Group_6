@@ -1,6 +1,6 @@
 $kind: http-request
 name: 200 Happy Path
-url: GET {{baseUrl}}/preferences/{{preferenceId}}
+url: "{{baseUrl}}/preferences/{{preferenceId}}"
 method: GET
 scripts:
   - type: afterResponse

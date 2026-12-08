@@ -1,23 +1,16 @@
 $kind: http-request
-url: "{{baseUrl}}/preferences"
+name: 401 Unauthorized
+url: "{{baseUrl}}/collection-runs"
 method: POST
-headers:
-  Content-Type: application/json
 body:
   type: json
   content: "{\r
 
-    \  \"platform_id\": \"{{platformId}}\",\r
-
-    \  \"keyword\": \"điện thoại\",\r
-
-    \  \"discount_type\": \"FIXED\",\r
-
-    \  \"min_discount\": 30000,\r
-
-    \  \"is_active\": true\r
+    \  \"platform_iddd\": \"11111111-1111-1111-1111-111111111111\"\r
 
     }"
+auth:
+  type: noauth
 scripts:
   - type: afterResponse
     code: "pm.test(\"Status code is 400\", () => {\r
@@ -60,4 +53,4 @@ scripts:
 
       pm.expect(error.code).to.eql(\"BAD_REQUEST\");"
     language: text/javascript
-order: 1301
+order: 3300

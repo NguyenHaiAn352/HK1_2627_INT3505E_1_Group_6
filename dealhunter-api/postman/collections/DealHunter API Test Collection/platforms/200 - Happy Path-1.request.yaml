@@ -1,0 +1,41 @@
+$kind: http-request
+name: 200 - Happy Path
+url: "{{baseUrl}}/platforms"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |
+      pm.test("Status code is 200", () => {
+          pm.response.to.have.status(200);
+      });
+
+      const responseJson = pm.response.json();
+      const platforms = responseJson.data;
+
+      pm.test("Response has data array", () => {
+          pm.expect(responseJson).to.have.property("data");
+          pm.expect(platforms).to.be.an("array");
+      });
+
+      if (Array.isArray(platforms)) {
+          platforms.forEach(platform => {
+              pm.test(`Platform ${platform.name} has required fields`, () => {
+                  pm.expect(platform.id).to.be.a("string");
+                  pm.expect(platform.name).to.be.a("string");
+                  pm.expect(platform.slug).to.be.a("string");
+                  pm.expect(platform.status).to.be.a("string");
+                  pm.expect(platform.id).to.match(/^[0-9a-f-]{36}$/i);
+                  pm.expect(Date.parse(platform.created_at)).to.not.be.NaN;
+                  pm.expect(Date.parse(platform.updated_at)).to.not.be.NaN;
+              });
+          });
+
+          if (platforms.length > 0) {
+              pm.collectionVariables.set(
+                  "platformId",
+                  platforms[0].id
+              );
+          }
+      }
+    language: text/javascript
+order: 1887

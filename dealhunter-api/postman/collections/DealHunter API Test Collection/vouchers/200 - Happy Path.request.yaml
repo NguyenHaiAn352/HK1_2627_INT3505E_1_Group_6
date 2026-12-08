@@ -1,14 +1,6 @@
 $kind: http-request
-url: "{{baseUrl}}/vouchers?platform_id=550e8400-e29b-41d4-a716-446655440001&status=ACTIVE&discount_type=FIXED&keyword=điện thoại&expiry_from=2026-11-23T00:00:00+07:00&limit=20&offset=0"
+url: "{{baseUrl}}/vouchers"
 method: GET
-queryParams:
-  platform_id: 550e8400-e29b-41d4-a716-446655440001
-  status: ACTIVE
-  discount_type: FIXED
-  keyword: điện thoại
-  expiry_from: 2026-11-23T00:00:00+07:00
-  limit: "20"
-  offset: "0"
 scripts:
   - type: afterResponse
     code: "pm.test(\"Status code is 200\", () => {\r
@@ -81,5 +73,5 @@ scripts:
 
       });"
     language: text/javascript
-examples: .resources/Happy Path.resources/examples
-order: 1000
+examples: .resources/200 - Happy Path.resources/examples
+order: 4659

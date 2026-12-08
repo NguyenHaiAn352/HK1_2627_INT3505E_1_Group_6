@@ -1,6 +1,10 @@
 $kind: http-request
 url: "{{baseUrl}}/users"
 method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{normalAccessToken}}"
 scripts:
   - type: afterResponse
     code: "pm.test(\"Status code is 403\", () => {\r
@@ -35,4 +39,4 @@ scripts:
 
       });"
     language: text/javascript
-order: 5000
+order: 7000

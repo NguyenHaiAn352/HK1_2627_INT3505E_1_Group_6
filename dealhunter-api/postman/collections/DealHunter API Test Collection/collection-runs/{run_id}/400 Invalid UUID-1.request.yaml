@@ -44,4 +44,4 @@ scripts:
 
       pm.expect(error.code).to.eql(\"BAD_REQUEST\");"
     language: text/javascript
-order: 2878
+order: 4000

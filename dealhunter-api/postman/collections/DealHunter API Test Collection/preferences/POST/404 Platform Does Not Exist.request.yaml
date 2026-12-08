@@ -1,13 +1,28 @@
 $kind: http-request
-url: "{{baseUrl}}/collection-runs?status=abc"
-method: GET
-queryParams:
-  status: abc
+url: "{{baseUrl}}/preferences"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: "{\r
+
+    \  \"platform_id\": \"9346ff56-057b-4a68-8c66-1b761b298754\",\r
+
+    \  \"keyword\": \"điện thoại\",\r
+
+    \  \"discount_type\": \"FIXED\",\r
+
+    \  \"min_discount\": 30000,\r
+
+    \  \"is_active\": true\r
+
+    }"
 scripts:
   - type: afterResponse
-    code: "pm.test(\"Status code is 400\", () => {\r
+    code: "pm.test(\"Status code is 404\", () => {\r
 
-      \    pm.response.to.have.status(400);\r
+      \    pm.response.to.have.status(404);\r
 
       });\r
 
@@ -31,7 +46,7 @@ scripts:
 
       \r
 
-      pm.expect(error.status).to.eql(400);\r
+      pm.expect(error.status).to.eql(404);\r
 
       \r
 
@@ -43,6 +58,6 @@ scripts:
 
       \r
 
-      pm.expect(error.code).to.eql(\"BAD_REQUEST\");"
+      pm.expect(error.code).to.eql(\"NOT_FOUND\");"
     language: text/javascript
-order: 4000
+order: 2028
