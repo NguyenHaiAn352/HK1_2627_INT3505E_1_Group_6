@@ -185,7 +185,7 @@ UnprocessableContent:
         title: Unprocessable Content
         status: 422
         detail: Dữ liệu không thỏa mãn quy tắc nghiệp vụ.
-        code: VALIDATION_ERROR
+        code: UNPROCESSABLE_CONTENT
 InternalServerError:
   description: 500 Internal Server Error. Có lỗi không mong muốn ở phía máy chủ.
   content:

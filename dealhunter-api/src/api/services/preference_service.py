@@ -46,7 +46,7 @@ class PreferenceService:
         user_id = require_existing_user(user_id, self.users)
         values = dict(values)
         if values.get("platform_id") is not None:
-            platform_id = parse_uuid(values["platform_id"])
+            platform_id = parse_uuid(values["platform_id"], ErrorCode.INVALID_PLATFORM_ID)
             if self.platforms.get_platform(platform_id) is None:
                 raise ApiError(ErrorCode.NOT_FOUND, "Platform not found.")
             values["platform_id"] = platform_id
@@ -60,7 +60,7 @@ class PreferenceService:
         preference_id = parse_uuid(preference_id)
         values = dict(values)
         if "platform_id" in values and values["platform_id"] is not None:
-            platform_id = parse_uuid(values["platform_id"])
+            platform_id = parse_uuid(values["platform_id"], ErrorCode.INVALID_PLATFORM_ID)
             if self.platforms.get_platform(platform_id) is None:
                 raise ApiError(ErrorCode.NOT_FOUND, "Platform not found.")
             values["platform_id"] = platform_id

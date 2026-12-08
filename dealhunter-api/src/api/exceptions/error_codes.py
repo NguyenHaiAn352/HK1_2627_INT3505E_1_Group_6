@@ -1,4 +1,4 @@
-"""Stable machine-readable API error codes and their HTTP semantics."""
+"""Central catalogue of public API error codes and their HTTP semantics."""
 
 from dataclasses import dataclass
 from enum import Enum
@@ -6,8 +6,10 @@ from enum import Enum
 
 class ErrorCode(str, Enum):
     BAD_REQUEST = "BAD_REQUEST"
+    UNPROCESSABLE_CONTENT = "UNPROCESSABLE_CONTENT"
     VALIDATION_ERROR = "VALIDATION_ERROR"
     UNAUTHORIZED = "UNAUTHORIZED"
+    INVALID_TOKEN = "INVALID_TOKEN"
     INVALID_CREDENTIALS = "INVALID_CREDENTIALS"
     INVALID_ACCESS_TOKEN = "INVALID_ACCESS_TOKEN"
     INVALID_REFRESH_TOKEN = "INVALID_REFRESH_TOKEN"
@@ -15,6 +17,8 @@ class ErrorCode(str, Enum):
     NOT_FOUND = "NOT_FOUND"
     EMAIL_ALREADY_REGISTERED = "EMAIL_ALREADY_REGISTERED"
     REFRESH_TOKEN_NOT_FOUND = "REFRESH_TOKEN_NOT_FOUND"
+    INVALID_GMAIL = "INVALID_GMAIL"
+    INVALID_PLATFORM_ID = "INVALID_PLATFORM_ID"
     RESOURCE_CONFLICT = "RESOURCE_CONFLICT"
     UNSUPPORTED_MEDIA_TYPE = "UNSUPPORTED_MEDIA_TYPE"
     METHOD_NOT_ALLOWED = "METHOD_NOT_ALLOWED"
@@ -32,8 +36,14 @@ class ErrorDefinition:
 
 ERROR_CATALOG = {
     ErrorCode.BAD_REQUEST: ErrorDefinition(400, "Bad Request", "Yêu cầu không hợp lệ."),
-    ErrorCode.VALIDATION_ERROR: ErrorDefinition(422, "Unprocessable Content", "Dữ liệu gửi lên không hợp lệ."),
+    ErrorCode.UNPROCESSABLE_CONTENT: ErrorDefinition(
+        422, "Unprocessable Content", "Nội dung request không hợp lệ."
+    ),
+    ErrorCode.VALIDATION_ERROR: ErrorDefinition(
+        422, "Unprocessable Content", "Dữ liệu gửi lên không hợp lệ."
+    ),
     ErrorCode.UNAUTHORIZED: ErrorDefinition(401, "Unauthorized", "Cần thông tin xác thực hợp lệ."),
+    ErrorCode.INVALID_TOKEN: ErrorDefinition(401, "Unauthorized", "Token không hợp lệ hoặc đã hết hạn."),
     ErrorCode.INVALID_CREDENTIALS: ErrorDefinition(401, "Unauthorized", "Email hoặc mật khẩu không hợp lệ."),
     ErrorCode.INVALID_ACCESS_TOKEN: ErrorDefinition(401, "Unauthorized", "Access token không hợp lệ hoặc đã hết hạn."),
     ErrorCode.INVALID_REFRESH_TOKEN: ErrorDefinition(401, "Unauthorized", "Refresh token không hợp lệ hoặc đã hết hạn."),
@@ -41,6 +51,8 @@ ERROR_CATALOG = {
     ErrorCode.NOT_FOUND: ErrorDefinition(404, "Not Found", "Không tìm thấy tài nguyên được yêu cầu."),
     ErrorCode.EMAIL_ALREADY_REGISTERED: ErrorDefinition(409, "Conflict", "Email đã được đăng ký."),
     ErrorCode.REFRESH_TOKEN_NOT_FOUND: ErrorDefinition(404, "Not Found", "Không tìm thấy refresh token còn hiệu lực."),
+    ErrorCode.INVALID_GMAIL: ErrorDefinition(422, "Unprocessable Content", "Email không hợp lệ."),
+    ErrorCode.INVALID_PLATFORM_ID: ErrorDefinition(422, "Unprocessable Content", "platform_id phải là UUID hợp lệ."),
     ErrorCode.RESOURCE_CONFLICT: ErrorDefinition(409, "Conflict", "Yêu cầu xung đột với trạng thái hiện tại."),
     ErrorCode.UNSUPPORTED_MEDIA_TYPE: ErrorDefinition(415, "Unsupported Media Type", "Content-Type không được hỗ trợ."),
     ErrorCode.METHOD_NOT_ALLOWED: ErrorDefinition(405, "Method Not Allowed", "Phương thức này không được hỗ trợ."),
@@ -58,7 +70,8 @@ HTTP_STATUS_TO_CODE = {
     405: ErrorCode.METHOD_NOT_ALLOWED,
     409: ErrorCode.RESOURCE_CONFLICT,
     415: ErrorCode.UNSUPPORTED_MEDIA_TYPE,
-    422: ErrorCode.VALIDATION_ERROR,
+    422: ErrorCode.UNPROCESSABLE_CONTENT,
     429: ErrorCode.TOO_MANY_REQUESTS,
+    500: ErrorCode.INTERNAL_SERVER_ERROR,
     503: ErrorCode.SERVICE_UNAVAILABLE,
 }
