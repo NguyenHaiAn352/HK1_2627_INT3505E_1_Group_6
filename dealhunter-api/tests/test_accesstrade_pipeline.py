@@ -85,6 +85,22 @@ class AccessTradePipelineTests(unittest.TestCase):
 
                 self.assertEqual(normalized["min_order_value"], expected)
 
+    def test_extracts_discount_and_minimum_with_leading_dong_symbol(self) -> None:
+        normalized = VoucherNormalizer().normalize(
+            {
+                "id": "shopee-special-currency",
+                "merchant": "shopeevn",
+                "name": (
+                    "[ElectronicMall01.vn]-Giảm ngay ₫17.000 "
+                    "cho đơn hàng từ ₫300.000"
+                ),
+                "coupons": [],
+            }
+        )
+
+        self.assertEqual(normalized["discount_value"], Decimal("17000.00"))
+        self.assertEqual(normalized["min_order_value"], Decimal("300000.00"))
+
     def test_empty_coupons_create_a_deal_without_a_code(self) -> None:
         flattened = AccesstradeAPICollector.flatten_offers(
             [
