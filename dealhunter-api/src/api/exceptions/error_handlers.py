@@ -1,124 +1,126 @@
-"""Flask and Connexion error adapters returning OpenAPI ProblemDetails."""
+"""Register Flask and Connexion adapters for centralized Problem Details."""
 
 import json
 import logging
 from uuid import uuid4
 
-from connexion.exceptions import ProblemException
-from werkzeug.exceptions import HTTPException
+from werkzeug.exceptions import HTTPException as WerkzeugHTTPException
 
-from api.exceptions.error_codes import ErrorCode, HTTP_STATUS_TO_CODE
-from api.exceptions.exceptions import ApiError, problem_document
+from api.exceptions.error_codes import ErrorCode
+from api.exceptions.error_mapper import map_exception
+from api.exceptions.exceptions import ApiError
+from api.exceptions.problem_details import problem_document
 
-
-def _request_metadata():
-    """Return one request id and URI reference for Flask request handlers."""
-    from flask import g, has_request_context, request
-
-    if has_request_context():
-        request_id = getattr(g, "request_id", None)
-        if request_id is None:
-            request_id = str(uuid4())
-            g.request_id = request_id
-        return request_id, request.path
-    return str(uuid4()), None
+logger = logging.getLogger("api.errors")
 
 
-def _problem_headers(error, request_id):
-    headers = {
-        name: value
-        for name, value in error.headers.items()
-        if name.lower() not in {"content-type", "content-length", "x-request-id"}
-    }
+def _request_id():
+    """Return the Flask request ID, creating it once if needed."""
+    from flask import g, has_request_context
+
+    if not has_request_context():
+        return str(uuid4())
+    current = getattr(g, "request_id", None)
+    if current is None:
+        current = str(uuid4())
+        g.request_id = current
+    return current
+
+
+def _request_path():
+    from flask import has_request_context, request
+
+    return request.path if has_request_context() else None
+
+
+def _problem_headers(api_error, request_id):
+    headers = dict(api_error.headers)
     headers["Content-Type"] = "application/problem+json"
     headers["X-Request-ID"] = request_id
     return headers
 
 
-def _from_http_exception(error):
-    status = getattr(error, "status_code", None) or getattr(error, "code", None)
-    if not isinstance(status, int) or not 400 <= status <= 599:
-        status = 500
-    code = HTTP_STATUS_TO_CODE.get(status, ErrorCode.INTERNAL_SERVER_ERROR)
-    # Connexion's validation problems contain useful, already-sanitized details
-    # such as "RequestBody is required". Preserve those while normalizing shape.
-    detail = error.detail if isinstance(error, ProblemException) else None
-    return ApiError(code, detail)
+def _flask_problem_response(error):
+    api_error = map_exception(error)
+    request_id = _request_id()
+    if api_error.code == ErrorCode.INTERNAL_SERVER_ERROR:
+        error_info = getattr(error, "__traceback__", None)
+        logger.error(
+            "Internal API error (request_id=%s)",
+            request_id,
+            exc_info=(type(error), error, error_info) if error_info else None,
+        )
+    return (
+        problem_document(
+            api_error,
+            request_id=request_id,
+            instance=_request_path(),
+        ),
+        api_error.status,
+        _problem_headers(api_error, request_id),
+    )
 
 
 def register_flask_error_handlers(app):
-    """Register consistent handlers for Flask routes and request IDs."""
+    """Register request IDs and one response adapter on the existing Flask app."""
+    @app.errorhandler(400)
+    def handle_bad_request(error):
+     logger.warning(
+        "Flask caught 400: %s.%s",
+        type(error).__module__,
+        type(error).__name__,
+    )
+    # Giữ nguyên logic xử lý hiện tại của bạn
     @app.before_request
     def assign_request_id():
         from flask import g
-        g.request_id = str(uuid4())
+
+        if getattr(g, "request_id", None) is None:
+            g.request_id = str(uuid4())
 
     @app.after_request
     def include_request_id(response):
-        from flask import g
-        response.headers.setdefault("X-Request-ID", getattr(g, "request_id", str(uuid4())))
+        response.headers.setdefault("X-Request-ID", _request_id())
         return response
 
     @app.errorhandler(ApiError)
     def handle_api_error(error):
-        request_id, instance = _request_metadata()
-        return (
-            problem_document(error, request_id=request_id, instance=instance),
-            error.status,
-            _problem_headers(error, request_id),
-        )
+        return _flask_problem_response(error)
 
-    @app.errorhandler(HTTPException)
+    @app.errorhandler(WerkzeugHTTPException)
     def handle_http_error(error):
-        api_error = _from_http_exception(error)
-        request_id, instance = _request_metadata()
-        headers = dict(error.get_response().headers)
-        headers.pop("Content-Length", None)
-        headers.update(_problem_headers(api_error, request_id))
-        return (
-            problem_document(api_error, request_id=request_id, instance=instance),
-            api_error.status,
-            headers,
-        )
+        return _flask_problem_response(error)
 
     @app.errorhandler(Exception)
     def handle_unexpected_error(error):
-        from flask import current_app
-        request_id, instance = _request_metadata()
-        current_app.logger.exception("Unhandled API error (request_id=%s)", request_id)
-        api_error = ApiError(ErrorCode.INTERNAL_SERVER_ERROR)
-        return (
-            problem_document(api_error, request_id=request_id, instance=instance),
-            api_error.status,
-            _problem_headers(api_error, request_id),
-        )
+        return _flask_problem_response(error)
 
 
 def connexion_error_handler(connexion_request, error):
-    """Normalize errors raised by Connexion's ASGI middleware pipeline."""
+    logger.warning(
+    "Connexion exception: class=%s.%s, status=%r, detail=%r",
+    type(error).__module__,
+    type(error).__name__,
+    getattr(error, "status", None),
+    getattr(error, "detail", None),
+    )
+    """Connexion 3 error callback; keep request IDs in body, headers and logs aligned."""
     from connexion.lifecycle import ConnexionResponse
 
-    if isinstance(error, ApiError):
-        api_error = error
-    else:
-        api_error = _from_http_exception(error)
-
+    api_error = map_exception(error)
     request_id = str(uuid4())
     request_path = getattr(connexion_request, "path", None)
     if request_path is None:
         request_url = getattr(connexion_request, "url", None)
         request_path = getattr(request_url, "path", None)
-    if api_error.status >= 500 and not isinstance(error, ApiError):
-        logging.getLogger("api").error(
-            "Unhandled Connexion error (request_id=%s)", request_id,
+
+    if api_error.code == ErrorCode.INTERNAL_SERVER_ERROR:
+        logger.error(
+            "Unhandled Connexion error (request_id=%s)",
+            request_id,
             exc_info=(type(error), error, error.__traceback__),
         )
-    response_headers = {
-        name: value
-        for name, value in api_error.headers.items()
-        if name.lower() not in {"content-type", "content-length", "x-request-id"}
-    }
-    response_headers["X-Request-ID"] = request_id
+
     return ConnexionResponse(
         status_code=api_error.status,
         content_type="application/problem+json",
@@ -130,5 +132,5 @@ def connexion_error_handler(connexion_request, error):
             ),
             ensure_ascii=False,
         ),
-        headers=response_headers,
+        headers=_problem_headers(api_error, request_id),
     )
