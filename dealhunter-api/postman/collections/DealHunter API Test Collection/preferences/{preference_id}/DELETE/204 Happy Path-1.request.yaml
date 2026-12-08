@@ -1,0 +1,17 @@
+$kind: http-request
+name: 204 Happy Path
+url: "{{baseUrl}}/preferences/{{preferenceId}}"
+method: DELETE
+scripts:
+  - type: afterResponse
+    code: "pm.response.to.have.status(204);\r
+
+      \r
+
+      pm.expect(\r
+
+      \    pm.response.text()\r
+
+      ).to.eql(\"\");"
+    language: text/javascript
+order: 1000

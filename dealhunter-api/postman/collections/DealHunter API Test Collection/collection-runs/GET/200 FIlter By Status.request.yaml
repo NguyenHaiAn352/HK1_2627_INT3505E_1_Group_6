@@ -1,0 +1,34 @@
+$kind: http-request
+url: "{{baseUrl}}/collection-runs?status=SUCCESS"
+method: GET
+queryParams:
+  status: SUCCESS
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 200\", () => {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      const runs = pm.response.json();\r
+
+      \r
+
+      pm.test(\"Response is an array\", () => {\r
+
+      \    pm.expect(runs).to.be.an(\"array\");\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Response array is empty\", () => {\r
+
+      \    pm.expect(runs).to.be.empty;\r
+
+      });"
+    language: text/javascript
+order: 3000

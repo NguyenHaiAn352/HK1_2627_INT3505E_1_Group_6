@@ -1,0 +1,83 @@
+$kind: http-request
+url: "{{baseUrl}}/preferences"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: "{\r
+
+    \  \"platform_id\": \"{{platformId}}\",\r
+
+    \  \"keyword\": \"điện thoại\",\r
+
+    \  \"discount_type\": \"FIXED\",\r
+
+    \  \"min_discount\": 30000,\r
+
+    \  \"is_active\": true\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 201\", () => {\r
+
+      \    pm.response.to.have.status(201);\r
+
+      });\r
+
+      \r
+
+      const pref = pm.response.json();\r
+
+      \r
+
+      pm.test(\"Response is an object\", () => {\r
+
+      \    pm.expect(pref).to.be.an(\"object\");\r
+
+      });\r
+
+      \r
+
+      [\r
+
+      \    \"id\",\r
+
+      \    \"user_id\",\r
+
+      \    \"is_active\",\r
+
+      \    \"created_at\",\r
+
+      \    \"updated_at\"\r
+
+      ].forEach(field => {\r
+
+      \    pm.expect(pref).to.have.property(field);\r
+
+      });\r
+
+      \r
+
+      pm.expect(pref.id).to.be.a(\"string\");\r
+
+      pm.expect(pref.user_id).to.be.a(\"string\");\r
+
+      pm.expect(pref.is_active).to.be.a(\"boolean\");\r
+
+      pm.expect(pref.created_at).to.be.a(\"string\");\r
+
+      pm.expect(pref.updated_at).to.be.a(\"string\");\r
+
+      \r
+
+      pm.collectionVariables.set(\r
+
+      \    \"preferenceId\",\r
+
+      \    pref.id\r
+
+      );"
+    language: text/javascript
+order: 1000

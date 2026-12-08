@@ -1,0 +1,49 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/login"
+method: POST
+headers:
+  Content-Type: text/plain
+body:
+  type: text
+  content: email=test@example.com
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 415\", () => {\r
+
+      \    pm.response.to.have.status(415);\r
+
+      });\r
+
+      \r
+
+      const error = pm.response.json();\r
+
+      \r
+
+      pm.expect(error).to.be.an(\"object\");\r
+
+      \r
+
+      pm.test(\"ProblemDetails fields exist\", () => {\r
+
+      \    pm.expect(error).to.have.property(\"type\");\r
+
+      \    pm.expect(error).to.have.property(\"title\");\r
+
+      \    pm.expect(error).to.have.property(\"status\");\r
+
+      \    pm.expect(error).to.have.property(\"detail\");\r
+
+      \    pm.expect(error).to.have.property(\"code\");\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Correct error metadata\", () => {\r
+
+      \    pm.expect(error.code).to.eql(\"UNSUPPORTED_MEDIA_TYPE\");\r
+
+      });"
+    language: text/javascript
+order: 7000

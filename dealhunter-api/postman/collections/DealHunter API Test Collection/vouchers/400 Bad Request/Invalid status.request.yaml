@@ -1,0 +1,6 @@
+$kind: http-request
+url: GET {{baseUrl}}/vouchers?status=ROFL2027
+method: GET
+queryParams:
+  status: ROFL2027
+order: 5000

@@ -2,6 +2,7 @@ import sys
 from pathlib import Path
 
 import connexion
+from connexion.exceptions import ProblemException
 from dotenv import load_dotenv
 
 from api.config import Config
@@ -52,6 +53,7 @@ def create_app(test_config=None):
     register_flask_error_handlers(flask_app)
 
     api.add_error_handler(ApiError, connexion_error_handler)
+    api.add_error_handler(ProblemException, connexion_error_handler)
     api.add_error_handler(Exception, connexion_error_handler)
 
     Path(flask_app.instance_path).mkdir(

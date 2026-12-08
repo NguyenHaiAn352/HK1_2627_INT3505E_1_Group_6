@@ -1,0 +1,32 @@
+$kind: http-request
+name: 400 Missing Email
+url: "{{baseUrl}}/auth/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: "{\r
+
+    \  \"password\": \"{{password}}\"\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 400\", () => {\r
+
+      \    pm.response.to.have.status(400);\r
+
+      });\r
+
+      \r
+
+      const error = pm.response.json();\r
+
+      \r
+
+      pm.expect(error.code)\r
+
+      \    .to.eql(\"BAD_REQUEST\");\r\n"
+    language: text/javascript
+order: 2000

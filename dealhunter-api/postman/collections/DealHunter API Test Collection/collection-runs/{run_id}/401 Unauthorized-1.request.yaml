@@ -1,0 +1,43 @@
+$kind: http-request
+name: 401 Unauthorized
+url: "{{baseUrl}}/collection-runs/{{runId}}"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{normalAccessToken}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 403\", () => {\r
+
+      \    pm.response.to.have.status(403);\r
+
+      });\r
+
+      \r
+
+      const error = pm.response.json();\r
+
+      \r
+
+      pm.test(\"Response is an object\", () => {\r
+
+      \    pm.expect(error).to.be.an(\"object\");\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Response has appropriate properties\", () => {\r
+
+      \    pm.expect(error).to.have.property(\"type\");\r
+
+      \    pm.expect(error).to.have.property(\"title\");\r
+
+      \    pm.expect(error).to.have.property(\"status\");\r
+
+      \    pm.expect(error).to.have.property(\"code\");\r
+
+      });"
+    language: text/javascript
+order: 1415

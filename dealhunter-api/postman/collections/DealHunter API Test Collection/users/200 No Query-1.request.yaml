@@ -1,0 +1,44 @@
+$kind: http-request
+name: 200 No Query
+url: "{{baseUrl}}/users"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      const response = pm.response.json();
+
+      pm.test("Response must be an object", function () {
+          pm.expect(response).to.be.an('object');
+      });
+
+      pm.test("Response must contain items, page, per_page, and total", function () {
+          pm.expect(response).to.have.property('items').that.is.an('array');
+          pm.expect(response).to.have.property('per_page');
+          pm.expect(response).to.have.property('page');
+          pm.expect(response).to.have.property('total');
+      });
+
+      pm.test("Items should contain required fields", function () {
+          if (response.items && response.items.length > 0) {
+              const item = response.items[0];
+              pm.expect(item).to.have.property('id');
+              pm.expect(item).to.have.property('email');
+              pm.expect(item).to.have.property('created_at');
+              pm.expect(item).to.have.property('updated_at');
+              pm.expect(item).to.have.property('role');
+          }
+      });
+
+      if (response.items && response.items.length > 0) {
+          pm.collectionVariables.set("userId", response.items[0].id);
+      }
+    language: text/javascript
+order: 2000

@@ -1,0 +1,62 @@
+$kind: http-request
+name: 200 Changed display_name
+url: "{{baseUrl}}/users/me"
+method: PATCH
+body:
+  type: json
+  content: "{\r
+
+    \    \"display_name\": \"new_name\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 200\", function () {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      const response = pm.response.json();\r
+
+      \r
+
+      pm.test(\"Response must be an object\", function () {\r
+
+      \    pm.expect(response).to.be.an('object');\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Response has required fields\", function () {\r
+
+      \    pm.expect(response[0]).to.have.property('id');\r
+
+      \    pm.expect(response[0]).to.have.property('email');\r
+
+      \    pm.expect(response[0]).to.have.property('display_name');\r
+
+      \    pm.expect(response[0]).to.have.property('createdAt');\r
+
+      \    pm.expect(response[0]).to.have.property('updatedAt');\r
+
+      \    pm.expect(response[0]).to.have.property('role');\r
+
+      });\r
+
+      \r
+
+      pm.test(\"display_name must be new_name\", function () {\r
+
+      \    pm.expect(response[0].display_name).to.equal('new_name');\r
+
+      });"
+    language: text/javascript
+order: 3000

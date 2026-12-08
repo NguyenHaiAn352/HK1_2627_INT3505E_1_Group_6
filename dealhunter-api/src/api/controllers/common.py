@@ -6,7 +6,7 @@ from uuid import UUID
 
 from flask import current_app, has_app_context
 
-from api.exceptions import ErrorCode, problem_response
+from api.exceptions import ApiError, ErrorCode
 
 
 def ok(data, status=200, headers=None):
@@ -34,7 +34,7 @@ def service(name):
 
 
 def service_unavailable(name):
-    return problem_response(
+    raise ApiError(
         ErrorCode.SERVICE_UNAVAILABLE,
         f"Dịch vụ {name} chưa được cấu hình.",
     )
@@ -45,8 +45,8 @@ def invoke_service(service_name, method_name, **kwargs):
     adapter = service(service_name)
     method = getattr(adapter, method_name, None) if adapter is not None else None
     if not callable(method):
-        return None, service_unavailable(service_name)
-    return method(**kwargs), None
+        service_unavailable(service_name)
+    return method(**kwargs)
 
 
 def request_principal(user=None, token_info=None):
@@ -88,17 +88,15 @@ def request_principal(user=None, token_info=None):
 def require_principal(user=None, token_info=None):
     principal = request_principal(user, token_info)
     if principal is None:
-        return None, problem_response(ErrorCode.UNAUTHORIZED)
-    return principal, None
+        raise ApiError(ErrorCode.UNAUTHORIZED)
+    return principal
 
 
 def require_admin(user=None, token_info=None):
-    principal, error = require_principal(user, token_info)
-    if error:
-        return None, error
+    principal = require_principal(user, token_info)
     if principal.get("role") != "ADMIN":
-        return None, problem_response(ErrorCode.FORBIDDEN)
-    return principal, None
+        raise ApiError(ErrorCode.FORBIDDEN)
+    return principal
 
 
 def public_user(user):

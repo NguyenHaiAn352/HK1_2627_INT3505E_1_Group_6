@@ -1,0 +1,11 @@
+$kind: collection
+variables:
+  platformId: ""
+  voucherId: ""
+  savedVoucherId: ""
+  preferenceId: ""
+  notificationId: ""
+  runId: ""
+  voucherTitle: ""
+  platformName: ""
+  userId: ""

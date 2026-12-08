@@ -10,7 +10,7 @@ from flask import current_app, has_app_context
 from flask_jwt_extended import decode_token
 
 from api.controllers.common import ok, public_user, require_principal, service, service_unavailable
-from api.exceptions import ApiError, ErrorCode, problem_response
+from api.exceptions import ApiError, ErrorCode
 
 
 _security_flask_app = None
@@ -36,7 +36,7 @@ def _token_pair(value):
 def register(body):
     auth = _auth_service()
     if auth is None or not callable(getattr(auth, "register", None)):
-        return service_unavailable("auth_service")
+        service_unavailable("auth_service")
     email = body["email"].strip().lower()
     user = auth.register(
         email=email,
@@ -52,7 +52,7 @@ def register(body):
 def login(body):
     auth = _auth_service()
     if auth is None or not callable(getattr(auth, "login", None)):
-        return service_unavailable("auth_service")
+        service_unavailable("auth_service")
     pair = auth.login(email=body["email"].strip().lower(), password=body["password"])
     return ok(_token_pair(pair))
 
@@ -60,20 +60,18 @@ def login(body):
 def refresh_tokens(body):
     auth = _auth_service()
     if auth is None or not callable(getattr(auth, "refresh", None)):
-        return service_unavailable("auth_service")
+        service_unavailable("auth_service")
     if body.get("grant_type") != "refresh_token":
-        return problem_response(ErrorCode.BAD_REQUEST, "grant_type phải là refresh_token.")
+        raise ApiError(ErrorCode.BAD_REQUEST, "grant_type phải là refresh_token.")
     pair = auth.refresh(refresh_token=body["refresh_token"])
     return ok(_token_pair(pair))
 
 
 def logout(body, user=None, token_info=None):
-    principal, error = require_principal(user, token_info)
-    if error:
-        return error
+    principal = require_principal(user, token_info)
     auth = _auth_service()
     if auth is None or not callable(getattr(auth, "logout", None)):
-        return service_unavailable("auth_service")
+        service_unavailable("auth_service")
     auth.logout(user_id=principal["id"], refresh_token=body["refresh_token"])
     return "", 204
 

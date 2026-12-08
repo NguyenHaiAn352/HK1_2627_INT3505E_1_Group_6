@@ -1,0 +1,33 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/register"
+method: POST
+body:
+  type: text
+  content: s
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 415\", () => {\r
+
+      \    pm.response.to.have.status(415);\r
+
+      });\r
+
+      \r
+
+      const error = pm.response.json();\r
+
+      \r
+
+      pm.expect(error).to.be.an(\"object\");\r
+
+      \r
+
+      pm.expect(error).to.have.property(\"type\");\r
+
+      pm.expect(error).to.have.property(\"title\");\r
+
+      pm.expect(error).to.have.property(\"status\");\r
+
+      pm.expect(error).to.have.property(\"code\");"
+    language: text/javascript
+order: 5000

@@ -1,0 +1,9 @@
+$kind: collection
+description: ""
+auth:
+  - id: 70e0b92d-5e8a-4e53-8bd4-d459dc69b2c8
+    type: bearer
+    name: Bearer Token
+    credentials:
+      token: "{{accessToken}}"
+order: 9000

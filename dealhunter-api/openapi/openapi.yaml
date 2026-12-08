@@ -227,6 +227,8 @@ paths:
                   discount_value: 50000.00
                   min_order_value: 200000.00
                   max_discount:
+                  created_at: 2026-11-23T09:00:00Z
+                  updated_at: 2026-11-23T09:00:00Z
                   status: ACTIVE
                   discount_version: 1
                 error:
@@ -266,6 +268,8 @@ paths:
                   discount_type: FIXED_AMOUNT
                   discount_value: 50000.00
                   min_order_value: 200000.00
+                  created_at: 2026-11-23T09:00:00Z
+                  updated_at: 2026-11-23T09:00:00Z
                   status: ACTIVE
                   discount_version: 1
                 error:
@@ -1504,6 +1508,7 @@ components:
       - type
       - title
       - status
+      - detail
       - code
       properties:
         type:

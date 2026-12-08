@@ -1,0 +1,57 @@
+$kind: http-request
+url: "{{baseUrl}}/platforms/{{platformId}}"
+method: GET
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 400\", () => {\r
+
+      \    pm.response.to.have.status(400);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Content type is problem+json\", () => {\r
+
+      \    pm.expect(\r
+
+      \        pm.response.headers.get(\"Content-Type\")\r
+
+      \    ).to.include(\"application/problem+json\");\r
+
+      });\r
+
+      \r
+
+      const body = pm.response.json();\r
+
+      \r
+
+      pm.test(\"ProblemDetails fields exist\", () => {\r
+
+      \    pm.expect(body).to.have.property(\"type\");\r
+
+      \    pm.expect(body).to.have.property(\"title\");\r
+
+      \    pm.expect(body).to.have.property(\"status\");\r
+
+      \    pm.expect(body).to.have.property(\"detail\");\r
+
+      \    pm.expect(body).to.have.property(\"code\");\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Bad request contract\", () => {\r
+
+      \    pm.expect(body.title).to.eql(\"Bad Request\");\r
+
+      \    pm.expect(body.status).to.eql(400);\r
+
+      \    pm.expect(body.code).to.eql(\"BAD_REQUEST\");\r
+
+      });"
+    language: text/javascript
+examples: .resources/400 - Invalid platformId path.resources/examples
+order: 2000

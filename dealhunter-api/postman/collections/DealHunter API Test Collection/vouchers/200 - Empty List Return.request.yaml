@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/vouchers?platform_id=d66ec4f9-aeed-41d1-8e5a-159067c7674d"
+method: GET
+queryParams:
+  platform_id: d66ec4f9-aeed-41d1-8e5a-159067c7674d
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 200\", () => {\r
+
+      \    pm.response.to.have.status(200);\r
+
+      });\r
+
+      \r
+
+      const vouchers = pm.response.json();"
+    language: text/javascript
+order: 8940

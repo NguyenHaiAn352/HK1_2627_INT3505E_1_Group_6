@@ -1,0 +1,34 @@
+$kind: http-request
+url: "{{baseUrl}}/vouchers/not-a-uuid"
+method: GET
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 400\", () => {\r
+
+      \    pm.response.to.have.status(400);\r
+
+      });\r
+
+      \r
+
+      const error = pm.response.json();\r
+
+      \r
+
+      pm.expect(error.title)\r
+
+      \  .to.eql(\"Bad Request\");\r
+
+      \r
+
+      pm.expect(error.status)\r
+
+      \  .to.eql(400);\r
+
+      \r
+
+      pm.expect(error.code)\r
+
+      \  .to.eql(\"BAD_REQUEST\");"
+    language: text/javascript
+order: 1000

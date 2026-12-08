@@ -1,0 +1,23 @@
+name: Local Environment
+values:
+  - key: baseUrl
+    value: 'http://localhost:8000/api/v1'
+  - key: userEmail
+    value: test@example.com
+  - key: password
+    value: password1234
+  - key: accessToken
+    secret: true
+  - key: refreshToken
+    value: ''
+  - key: adminEmail
+    value: admin@dealhunter.vn
+  - key: adminPassword
+    value: adminpassword
+  - key: userId
+    value: ''
+  - key: normalAccessToken
+    secret: true
+  - key: normalRefreshToken
+    value: ''
+color: 0

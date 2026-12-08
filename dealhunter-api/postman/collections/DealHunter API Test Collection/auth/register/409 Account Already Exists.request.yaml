@@ -1,0 +1,45 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/register"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"email\": \"{{userEmail}}\",\r
+
+    \    \"display_name\": \"Placeholder\",\r
+
+    \    \"password\": \"{{password}}\"\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 409\", () => {\r
+
+      \    pm.response.to.have.status(409);\r
+
+      });\r
+
+      \r
+
+      const error = pm.response.json();\r
+
+      \r
+
+      pm.expect(error).to.be.an(\"object\");\r
+
+      \r
+
+      pm.expect(error).to.have.property(\"type\");\r
+
+      pm.expect(error).to.have.property(\"title\");\r
+
+      pm.expect(error).to.have.property(\"status\");\r
+
+      pm.expect(error).to.have.property(\"code\");\r
+
+      \r
+
+      pm.expect(error.status).to.eql(409);"
+    language: text/javascript
+order: 4000
