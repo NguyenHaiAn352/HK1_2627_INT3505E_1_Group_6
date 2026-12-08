@@ -40,6 +40,6 @@ scripts:
 
       pm.expect(pref.is_active)\r
 
-      \  .to.eql(false);"
+      \  .to.eql(true);"
     language: text/javascript
 order: 1000

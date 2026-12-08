@@ -1,20 +1,16 @@
 $kind: http-request
-url: "{{baseUrl}}/auth/login"
-method: POST
-headers:
-  Content-Type: application/json
-body:
-  type: json
-  content: "{\r
-
-    \  \"password\": \"{{password}}\"\r
-
-    }"
+name: 401 Unauthorized
+url: "{{baseUrl}}/collection-runs/{{runId}}"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{normalAccessToken}}"
 scripts:
   - type: afterResponse
-    code: "pm.test(\"Status code is 400\", () => {\r
+    code: "pm.test(\"Status code is 403\", () => {\r
 
-      \    pm.response.to.have.status(400);\r
+      \    pm.response.to.have.status(403);\r
 
       });\r
 
@@ -44,4 +40,4 @@ scripts:
 
       });"
     language: text/javascript
-order: 2000
+order: 1415

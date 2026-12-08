@@ -3,7 +3,13 @@ url: "{{baseUrl}}/auth/register"
 method: POST
 body:
   type: json
-  content: "{}"
+  content: "{\r
+
+    \    \"email\": \"gmail\",\r
+
+    \    \"password\": \"0000000000000\"\r
+
+    }"
 scripts:
   - type: afterResponse
     code: "pm.test(\"Status code is 422\", () => {\r

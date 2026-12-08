@@ -5,6 +5,10 @@ method: PATCH
 body:
   type: text
   content: random text
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
 scripts:
   - type: afterResponse
     code: "pm.test(\"Status code is 415\", () => {\r

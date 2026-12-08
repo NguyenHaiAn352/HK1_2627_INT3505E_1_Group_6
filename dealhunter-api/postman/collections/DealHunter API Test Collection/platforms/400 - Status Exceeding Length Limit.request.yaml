@@ -51,5 +51,4 @@ scripts:
 
       });"
     language: text/javascript
-examples: .resources/400 - Status Exceeding Length Limit.resources/examples
-order: 4000
+order: 3000

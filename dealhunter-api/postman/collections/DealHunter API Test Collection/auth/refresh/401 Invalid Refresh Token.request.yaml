@@ -7,7 +7,7 @@ body:
 
     \    \"grant_type\": \"refresh_token\",\r
 
-    \    \"refresh_token\": \"not-refresh-token\"\r
+    \    \"refresh_token\": \"not-refresh-tokennot-refresh-tokennot-refresh-tokennot-refresh-tokennot-refresh-tokennot-refresh-tokennot-refresh-token\"\r
 
     }"
 scripts:

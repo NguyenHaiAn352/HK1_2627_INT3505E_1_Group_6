@@ -1,33 +1,19 @@
 $kind: http-request
-name: 401 invalid credentials
-url: "{{baseUrl}}/auth/login"
-method: POST
-headers:
-  Content-Type: application/json
-body:
-  type: json
-  content: "{\r
-
-    \  \"email\": \"invalid@example.com\",\r
-
-    \  \"password\": \"wrongpassword\"\r
-
-    }"
+url: "{{baseUrl}}/vouchers?invalid_field=abc"
+method: GET
+queryParams:
+  invalid_field: abc
 scripts:
   - type: afterResponse
-    code: "pm.test(\"Status code is 401\", () => {\r
+    code: "pm.test(\"Status code is 400\", () => {\r
 
-      \    pm.response.to.have.status(401);\r
+      \    pm.response.to.have.status(400);\r
 
       });\r
 
       \r
 
       const error = pm.response.json();\r
-
-      \r
-
-      pm.expect(error).to.be.an(\"object\");\r
 
       \r
 
@@ -47,10 +33,20 @@ scripts:
 
       \r
 
-      pm.test(\"Correct error metadata\", () => {\r
+      pm.expect(error.title)\r
 
-      \    pm.expect(body.code).to.eql(\"UNAUTHORIZED\");\r
+      \  .to.eql(\"Bad Request\");\r
 
-      });"
+      \r
+
+      pm.expect(error.status)\r
+
+      \  .to.eql(400);\r
+
+      \r
+
+      pm.expect(error.code)\r
+
+      \  .to.eql(\"BAD_REQUEST\");"
     language: text/javascript
-order: 6000
+order: 1018

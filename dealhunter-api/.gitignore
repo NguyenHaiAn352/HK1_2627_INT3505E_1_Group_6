@@ -7,3 +7,10 @@ openapi/commponents
 openapi/paths
 *.pyc
 command.docx
+__pycache__
+.neon
+node_modules/
+.env.local
+neon.ts
+package-lock.json
+package.json

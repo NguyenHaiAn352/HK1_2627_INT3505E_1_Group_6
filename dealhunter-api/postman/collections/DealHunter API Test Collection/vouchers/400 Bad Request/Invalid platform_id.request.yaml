@@ -49,4 +49,4 @@ scripts:
 
       \  .to.eql(\"BAD_REQUEST\");"
     language: text/javascript
-order: 1000
+order: 2000

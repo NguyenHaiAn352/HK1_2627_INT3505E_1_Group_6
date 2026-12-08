@@ -1,5 +1,4 @@
 $kind: http-request
-name: 200 Happy Path
 url: "{{baseUrl}}/collection-runs/{{runId}}"
 method: GET
 scripts:
@@ -108,4 +107,4 @@ scripts:
 
       \  );"
     language: text/javascript
-order: 1000
+order: 3000

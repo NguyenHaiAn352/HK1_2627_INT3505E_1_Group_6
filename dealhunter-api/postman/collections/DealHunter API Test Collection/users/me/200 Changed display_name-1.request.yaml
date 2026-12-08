@@ -9,6 +9,10 @@ body:
     \    \"display_name\": \"new_name\"\r
 
     }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
 scripts:
   - type: afterResponse
     code: "pm.test(\"Status code is 200\", function () {\r
