@@ -29,10 +29,11 @@ PLATFORM_ALIASES = {
 }
 
 _AMOUNT = (
-    r"\d+(?:[.,]\d+)*(?:\s*(?:triệu|tr|k|nghìn|ngàn|vnđ|vnd|đồng|đ))?"
+    r"(?:[₫đ]\s*)?\d+(?:[.,]\d+)*(?:\s*(?:triệu|tr|k|nghìn|ngàn|vnđ|vnd|đồng|đ))?"
 )
 _FIXED_DISCOUNT_RE = re.compile(
-    rf"(?:giảm|hoàn(?:\s*tiền)?)\s*(?P<amount>{_AMOUNT})", re.IGNORECASE
+    rf"(?:giảm(?:\s+ngay)?|hoàn(?:\s*tiền)?)\s*(?P<amount>{_AMOUNT})",
+    re.IGNORECASE,
 )
 _PERCENT_DISCOUNT_RE = re.compile(
     r"giảm\s*(?P<amount>\d+(?:[.,]\d+)?)\s*%", re.IGNORECASE
@@ -61,7 +62,7 @@ class UnsupportedPlatformError(ValueError):
 def parse_vnd_amount(value: str) -> Decimal:
     """Parse common Vietnamese currency forms and return a two-place Decimal."""
     match = re.fullmatch(
-        rf"\s*(?P<number>\d+(?:[.,]\d+)*)(?:\s*(?P<unit>triệu|tr|k|nghìn|ngàn|vnđ|vnd|đồng|đ))?\s*",
+        rf"\s*(?:[₫đ]\s*)?(?P<number>\d+(?:[.,]\d+)*)(?:\s*(?P<unit>triệu|tr|k|nghìn|ngàn|vnđ|vnd|đồng|đ))?\s*",
         value,
         re.IGNORECASE,
     )
