@@ -8,13 +8,13 @@ body:
   type: json
   content: "{\r
 
-    \"undeclared_field\": \"string\",\r
-
     \  \"user_id\": \"{{userId}}\",\r
 
-    \  \"voucher_id\": \"{{voucherId}}\"\r
+    \  \"vouche\r
 
-    }"
+    \r
+
+    \  \r\n"
 scripts:
   - type: afterResponse
     code: "pm.test(\"Status code is 400\", () => {\r

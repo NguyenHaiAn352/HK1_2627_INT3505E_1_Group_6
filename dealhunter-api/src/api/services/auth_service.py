@@ -91,7 +91,6 @@ class AuthService:
         }, token_hash
 
     def register(self, email, password, display_name=None):
-        email = email.strip().lower()
         if self.users.get_by_email(email) is not None:
             raise ApiError(ErrorCode.EMAIL_ALREADY_REGISTERED)
 
@@ -115,7 +114,7 @@ class AuthService:
         return _user_data(user)
 
     def login(self, email, password):
-        user = self.users.get_by_email(email.strip().lower())
+        user = self.users.get_by_email(email)
         legacy_hash = False
         try:
             valid_password = user is not None and _password_hasher.verify(

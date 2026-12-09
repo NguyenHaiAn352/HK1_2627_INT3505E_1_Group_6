@@ -1,8 +1,7 @@
 $kind: http-request
-url: "{{baseUrl}}/notifications?user_id={{userId}}&is_read=false"
+url: "{{baseUrl}}/notifications?is_read=false"
 method: GET
 queryParams:
-  user_id: "{{userId}}"
   is_read: "false"
 scripts:
   - type: afterResponse

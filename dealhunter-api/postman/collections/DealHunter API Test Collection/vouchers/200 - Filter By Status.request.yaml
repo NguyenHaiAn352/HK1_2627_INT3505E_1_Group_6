@@ -13,7 +13,59 @@ scripts:
 
       \r
 
-      pm.test(\"Response is array\", () => {\r
+      const response = pm.response.json();\r
+
+      \r
+
+      pm.test(\"Response contains envelope fields\", () => {\r
+
+      \    pm.expect(response).to.have.property(\"data\");\r
+
+      \    pm.expect(response).to.have.property(\"error\");\r
+
+      \    pm.expect(response).to.have.property(\"meta\");\r
+
+      \    pm.expect(response).to.have.property(\"success\");\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Response metadata is valid\", () => {\r
+
+      \    pm.expect(response.success).to.eql(true);\r
+
+      \    pm.expect(response.error).to.eql(null);\r
+
+      \r
+
+      \    pm.expect(response.meta).to.have.property(\"page\");\r
+
+      \    pm.expect(response.meta).to.have.property(\"page_size\");\r
+
+      \    pm.expect(response.meta).to.have.property(\"timestamp\");\r
+
+      \    pm.expect(response.meta).to.have.property(\"total\");\r
+
+      \r
+
+      \    pm.expect(response.meta.page).to.be.a(\"number\");\r
+
+      \    pm.expect(response.meta.page_size).to.be.a(\"number\");\r
+
+      \    pm.expect(response.meta.total).to.be.a(\"number\");\r
+
+      \    pm.expect(response.meta.timestamp).to.be.a(\"string\");\r
+
+      });\r
+
+      \r
+
+      const vouchers = response.data;\r
+
+      \r
+
+      pm.test(\"Data is an array\", () => {\r
 
       \    pm.expect(vouchers).to.be.an(\"array\");\r
 
@@ -21,15 +73,101 @@ scripts:
 
       \r
 
-      const vouchers = pm.response.json();\r
+      pm.test(\"Voucher contains required fields\", () => {\r
+
+      \    vouchers.forEach(voucher => {\r
+
+      \        [\r
+
+      \            \"id\",\r
+
+      \            \"platform_id\",\r
+
+      \            \"dedup_key\",\r
+
+      \            \"title\",\r
+
+      \            \"discount_type\",\r
+
+      \            \"status\",\r
+
+      \            \"discount_version\",\r
+
+      \            \"created_at\",\r
+
+      \            \"updated_at\"\r
+
+      \        ].forEach(field => {\r
+
+      \            pm.expect(voucher).to.have.property(field);\r
+
+      \        });\r
+
+      \    });\r
+
+      });\r
 
       \r
 
-      vouchers.forEach(voucher => {\r
+      pm.test(\"Voucher field types are valid\", () => {\r
 
-      \    pm.expect(voucher.status)\r
+      \    vouchers.forEach(voucher => {\r
 
-      \      .to.eql(\"ACTIVE\");\r
+      \        pm.expect(voucher.id).to.be.a(\"string\");\r
+
+      \        pm.expect(voucher.platform_id).to.be.a(\"string\");\r
+
+      \        pm.expect(voucher.dedup_key).to.be.a(\"string\");\r
+
+      \        pm.expect(voucher.title).to.be.a(\"string\");\r
+
+      \        pm.expect(voucher.discount_type).to.be.a(\"string\");\r
+
+      \        pm.expect(voucher.status).to.be.a(\"string\");\r
+
+      \        pm.expect(voucher.discount_version).to.be.a(\"number\");\r
+
+      \        pm.expect(voucher.created_at).to.be.a(\"string\");\r
+
+      \        pm.expect(voucher.updated_at).to.be.a(\"string\");\r
+
+      \    });\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Discount type is valid\", () => {\r
+
+      \    vouchers.forEach(voucher => {\r
+
+      \        pm.expect([\r
+
+      \            \"FIXED_AMOUNT\",\r
+
+      \            \"PERCENTAGE\",\r
+
+      \            \"FREE_SHIPPING\"\r
+
+      \        ]).to.include(voucher.discount_type);\r
+
+      \    });\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Status is valid\", () => {\r
+
+      \    vouchers.forEach(voucher => {\r
+
+      \        pm.expect([\r
+
+      \            \"ACTIVE\"\r
+
+      \        ]).to.include(voucher.status);\r
+
+      \    });\r
 
       });"
     language: text/javascript

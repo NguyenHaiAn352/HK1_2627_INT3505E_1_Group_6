@@ -11,94 +11,56 @@ body:
     \  \"voucher_id\": \"{{voucherId}}\"\r
 
     }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{normalAccessToken}}"
 scripts:
   - type: afterResponse
-    code: "pm.test(\"Status code is 201\", () => {\r
+    code: |-
+      pm.test("Status code is 201", () => {
+          pm.response.to.have.status(201);
+      });
 
-      \    pm.response.to.have.status(201);\r
+      if (pm.response.code === 201) {
+          const savedVoucher = pm.response.json();
 
-      });\r
+          pm.test("Response is an object", () => {
+              pm.expect(savedVoucher).to.be.an("object");
+          });
 
-      \r
+          [
+            "id",
+            "user_id",
+            "voucher_id",
+            "created_at"
+          ].forEach(field => {
+              pm.test(`Response has property ${field}`, () => {
+                  pm.expect(savedVoucher).to.have.property(field);
+              });
+          });
 
-      const savedVoucher = pm.response.json();\r
+          pm.test("Response fields have correct types", () => {
+              pm.expect(savedVoucher.id).to.be.a("string");
+              pm.expect(savedVoucher.user_id).to.be.a("string");
+              pm.expect(savedVoucher.voucher_id).to.be.a("string");
+              pm.expect(savedVoucher.created_at).to.be.a("string");
+          });
 
-      \r
+          pm.collectionVariables.set(
+              "savedVoucherId",
+              savedVoucher.id
+          );
 
-      pm.test(\"Response is an object\", () => {\r
-
-      \    pm.expect(savedVoucher).to.be.an(\"object\");\r
-
-      });\r
-
-      \r
-
-      [\r
-
-      \  \"id\",\r
-
-      \  \"user_id\",\r
-
-      \  \"voucher_id\",\r
-
-      \  \"created_at\"\r
-
-      ].forEach(field => {\r
-
-      \r
-
-      \    pm.expect(savedVoucher)\r
-
-      \      .to.have.property(field);\r
-
-      \r
-
-      });\r
-
-      \r
-
-      pm.expect(savedVoucher.id)\r
-
-      \  .to.be.a(\"string\");\r
-
-      \r
-
-      pm.expect(savedVoucher.user_id)\r
-
-      \  .to.be.a(\"string\");\r
-
-      \r
-
-      pm.expect(savedVoucher.voucher_id)\r
-
-      \  .to.be.a(\"string\");\r
-
-      \r
-
-      pm.expect(savedVoucher.created_at)\r
-
-      \  .to.be.a(\"string\");\r
-
-      \r
-
-      pm.collectionVariables.set(\r
-
-      \    \"savedVoucherId\",\r
-
-      \    savedVoucher.id\r
-
-      );\r
-
-      \r
-
-      pm.expect(savedVoucher.user_id)\r
-
-      \  .to.eql(pm.environment.get(\"userId\"));\r
-
-      \r
-
-      pm.expect(savedVoucher.voucher_id)\r
-
-      \  .to.eql(pm.collectionVariables.get(\"voucherId\"));"
+          pm.test("Response matches request data", () => {
+              pm.expect(savedVoucher.user_id).to.eql(pm.environment.get("userId"));
+              pm.expect(savedVoucher.voucher_id).to.eql(pm.collectionVariables.get("voucherId"));
+          });
+      } else {
+          pm.test("Error response has expected structure", () => {
+              pm.response.to.have.jsonBody("code");
+              pm.response.to.have.jsonBody("detail");
+          });
+      }
     language: text/javascript
 order: 1000

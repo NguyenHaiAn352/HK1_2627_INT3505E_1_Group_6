@@ -51,4 +51,4 @@ scripts:
 
       pm.expect(error.code).to.eql(\"NOT_FOUND\");"
     language: text/javascript
-order: 6000
+order: 7000
