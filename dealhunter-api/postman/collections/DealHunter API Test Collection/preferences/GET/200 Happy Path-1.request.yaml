@@ -88,4 +88,4 @@ scripts:
 
       }"
     language: text/javascript
-order: 1200
+order: 1000

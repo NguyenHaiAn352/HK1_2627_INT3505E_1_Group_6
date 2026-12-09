@@ -1,0 +1,26 @@
+$kind: http-request
+url: "{{baseUrl}}/vouchers?page_size=999"
+method: GET
+queryParams:
+  page_size: "999"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 400", () => {
+          pm.response.to.have.status(400);
+      });
+
+      const error = pm.response.json();
+
+      pm.test("Response is an object", () => {
+          pm.expect(error).to.be.an("object");
+      });
+
+      pm.test("Response has appropriate properties", () => {
+          pm.expect(error).to.have.property("type");
+          pm.expect(error).to.have.property("title");
+          pm.expect(error).to.have.property("status");
+          pm.expect(error).to.have.property("code");
+      });
+    language: text/javascript
+order: 9755

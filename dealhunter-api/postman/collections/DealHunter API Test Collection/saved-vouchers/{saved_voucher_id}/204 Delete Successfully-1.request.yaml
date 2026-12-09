@@ -2,6 +2,10 @@ $kind: http-request
 name: 204 Delete Successfully
 url: "{{baseUrl}}/saved-voucher/{{savedVoucherId}}"
 method: DELETE
+auth:
+  type: bearer
+  credentials:
+    token: "{{normalAccessToken}}"
 scripts:
   - type: afterResponse
     code: "pm.test(\"Status code is 204\", () => {\r
