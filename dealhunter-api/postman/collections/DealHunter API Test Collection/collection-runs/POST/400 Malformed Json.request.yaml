@@ -1,8 +1,9 @@
 $kind: http-request
-url: "{{baseUrl}}/notifications?user_id=abc"
-method: GET
-queryParams:
-  user_id: abc
+url: "{{baseUrl}}/collection-runs"
+method: POST
+body:
+  type: json
+  content: "{"
 scripts:
   - type: afterResponse
     code: "pm.test(\"Status code is 400\", () => {\r
@@ -45,4 +46,4 @@ scripts:
 
       pm.expect(error.code).to.eql(\"BAD_REQUEST\");"
     language: text/javascript
-order: 3000
+order: 6000

@@ -3,78 +3,52 @@ url: "{{baseUrl}}/vouchers/{{voucherId}}"
 method: GET
 scripts:
   - type: afterResponse
-    code: "pm.test(\"Status code is 200\", () => {\r
+    code: |-
+      pm.test("Status code is 200", () => {
+          pm.response.to.have.status(200);
+      });
 
-      \    pm.response.to.have.status(200);\r
+      const response = pm.response.json();
+      const voucher = response.data;
 
-      });\r
+      pm.test("Response is object", () => {
+          pm.expect(voucher).to.be.an("object");
+      });
 
-      \r
+      pm.test("Returned voucher matches request", () => {
+          pm.expect(voucher.id)
+            .to.eql(pm.environment.get("voucherId") || pm.collectionVariables.get("voucherId"));
+      });
 
-      const voucher = pm.response.json();\r
+      [
+          "id",
+          "platform_id",
+          "dedup_key",
+          "title",
+          "discount_type",
+          "status",
+          "discount_version",
+          "created_at",
+          "updated_at"
+      ].forEach(field => {
+          pm.test(`Voucher has property ${field}`, () => {
+              pm.expect(voucher).to.have.property(field);
+          });
+      });
 
-      \r
+      const uuidRegex =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-      pm.test(\"Response is object\", () => {\r
+      pm.test("Voucher ID is a valid UUID", () => {
+          pm.expect(voucher.id).to.match(uuidRegex);
+      });
 
-      \    pm.expect(voucher).to.be.an(\"object\");\r
+      pm.test("Platform ID is a valid UUID", () => {
+          pm.expect(voucher.platform_id).to.match(uuidRegex);
+      });
 
-      });\r
-
-      \r
-
-      pm.test(\"Returned voucher matches request\", () => {\r
-
-      \    pm.expect(voucher.id)\r
-
-      \      .to.eql(pm.collectionVariables.get(\"voucherId\"));\r
-
-      });\r
-
-      \r
-
-      [\r
-
-      \    \"id\",\r
-
-      \    \"platform_id\",\r
-
-      \    \"dedup_key\",\r
-
-      \    \"title\",\r
-
-      \    \"discount_type\",\r
-
-      \    \"status\",\r
-
-      \    \"discount_version\",\r
-
-      \    \"created_at\",\r
-
-      \    \"updated_at\"\r
-
-      ].forEach(field => {\r
-
-      \    pm.expect(voucher).to.have.property(field);\r
-
-      });\r
-
-      \r
-
-      const uuidRegex =\r
-
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\r
-
-      \r
-
-      pm.expect(voucher.id)\r
-
-      \  .to.match(uuidRegex);\r
-
-      \r
-
-      pm.expect(voucher.platform_id)\r
-
-      \  .to.match(uuidRegex);"
+      pm.test("Response has success flag", () => {
+          pm.expect(response.success).to.be.true;
+      });
     language: text/javascript
 order: 1000

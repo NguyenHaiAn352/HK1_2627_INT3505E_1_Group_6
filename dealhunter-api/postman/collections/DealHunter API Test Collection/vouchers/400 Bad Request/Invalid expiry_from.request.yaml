@@ -1,6 +1,0 @@
-$kind: http-request
-url: "{{baseUrl}}/vouchers?expiry_from=not-a-date"
-method: GET
-queryParams:
-  expiry_from: not-a-date
-order: 7000

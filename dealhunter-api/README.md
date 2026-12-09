@@ -4,10 +4,10 @@ Tài liệu này hướng dẫn chạy backend DealHunter trên Windows. **Nếu
 
 ## 1. Chọn database trước khi bắt đầu
 
-| Bạn muốn | Chọn | Dữ liệu |
-|---|---|---|
-| Đọc và phát triển trên dữ liệu team đã có | **Neon (khuyến nghị cho team)** | Dữ liệu dùng chung trên Neon |
-| Phát triển độc lập, không ảnh hưởng database team | PostgreSQL Docker local | Database riêng trên máy bạn |
+| Bạn muốn                                          | Chọn                            | Dữ liệu                      |
+| ------------------------------------------------- | ------------------------------- | ---------------------------- |
+| Đọc và phát triển trên dữ liệu team đã có         | **Neon (khuyến nghị cho team)** | Dữ liệu dùng chung trên Neon |
+| Phát triển độc lập, không ảnh hưởng database team | PostgreSQL Docker local         | Database riêng trên máy bạn  |
 
 Hai lựa chọn trên không tự đồng bộ dữ liệu với nhau. Đổi `DATABASE_URL` chỉ đổi nơi backend kết nối, **không sao chép dữ liệu**.
 
@@ -78,14 +78,14 @@ Connection string Neon dạng `postgresql://...` cũng dùng được; không b�
 
 Các biến quan trọng:
 
-| Biến | Khi nào cần |
-|---|---|
-| `DATABASE_URL` | Bắt buộc; chọn URL Neon hoặc database local |
-| `JWT_SECRET_KEY` | Bắt buộc cho đăng nhập/token |
-| `DEALHUNTER_ADMIN_PASSWORD` | Chỉ cần nếu tạo tài khoản Admin mới bằng seed |
-| `ACCESSTRADE_ACCESS_KEY` | Chỉ cần khi đồng bộ dữ liệu từ AccessTrade |
-| `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND` | Chỉ cần khi chạy Celery; mặc định dùng Redis local |
-| `AUTO_CREATE_DB` | Để mặc định `false`; schema được quản lý bằng migration |
+| Biến                                         | Khi nào cần                                             |
+| -------------------------------------------- | ------------------------------------------------------- |
+| `DATABASE_URL`                               | Bắt buộc; chọn URL Neon hoặc database local             |
+| `JWT_SECRET_KEY`                             | Bắt buộc cho đăng nhập/token                            |
+| `DEALHUNTER_ADMIN_PASSWORD`                  | Chỉ cần nếu tạo tài khoản Admin mới bằng seed           |
+| `ACCESSTRADE_ACCESS_KEY`                     | Chỉ cần khi đồng bộ dữ liệu từ AccessTrade              |
+| `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND` | Chỉ cần khi chạy Celery; mặc định dùng Redis local      |
+| `AUTO_CREATE_DB`                             | Để mặc định `false`; schema được quản lý bằng migration |
 
 `JWT_SECRET_KEY` có thể tạo bằng lệnh sau và tự điền giá trị kết quả vào `.env`:
 
@@ -139,74 +139,62 @@ http://127.0.0.1:8000/api/v1
 
 Chỉ làm phần này nếu muốn database riêng trên máy. Bỏ qua nếu đang dùng Neon. PostgreSQL local không chứa dữ liệu Neon và không tự tải dữ liệu từ Neon.
 
+Bắt đầu bằng cách chuyển địa chỉ sang thư mục chứa dealhunter-api:
+
+```bash
+cd "...\dealhunter-api"
+export PYTHONPATH="$(cygpath -w "$PWD/src")"
+```
+
 Mở Docker Desktop, sau đó tạo PostgreSQL container và volume:
 
-```powershell
-$env:DEALHUNTER_DB_PASSWORD = Read-Host "Chon password PostgreSQL local"
-docker volume create dealhunter_pgdata
-docker run -d --name dealhunter-postgres `
-  -e POSTGRES_USER=dealhunter `
-  -e "POSTGRES_PASSWORD=$env:DEALHUNTER_DB_PASSWORD" `
-  -e POSTGRES_DB=dealhunter `
-  -p 127.0.0.1:55432:5432 `
-  -v dealhunter_pgdata:/var/lib/postgresql/data `
-  postgres:16
+```bash
+docker compose up --pull always --build -d
+docker compose exec web flask --app manage db upgrade
 ```
 
-Sửa `DATABASE_URL` trong `.env` để dùng đúng password vừa nhập:
+Có thể kiểm tra Docker đã dựng thành công hay chưa:
 
-```dotenv
-DATABASE_URL="postgresql+psycopg2://dealhunter:MAT_KHAU_DB@127.0.0.1:55432/dealhunter"
-```
-
-Thay `MAT_KHAU_DB` bằng đúng password đã nhập ở PowerShell. Nếu password có ký tự đặc biệt như `@`, `:`, `/` hoặc `#`, cần URL-encode password trong `DATABASE_URL`.
-
-Nếu container `dealhunter-postgres` đã tồn tại, không chạy lại `docker run`; dùng:
-
-```powershell
-docker start dealhunter-postgres
+```bash
+docker compose ps
 ```
 
 Sau đó làm phần 6 để tạo schema và dữ liệu ban đầu cho database local.
 
 ## 6. Chỉ dành cho database mới — tạo schema và Admin
 
-**Không chạy phần này trên Neon đang được team sử dụng nếu chưa thống nhất.** Migration thay đổi schema; seed có thể tạo Admin và các platform nếu chưa tồn tại.
+**Không chạy phần này trên Neon đang được team sử dụng nếu chưa thống nhất.** Migration thay đổi schema; seed có thể tạo tài khoảng admin, 3 nền tảng (platforms) cùng với một voucher & notification gắn với tài khoảng admin nếu chưa tồn tại.
 
-Đảm bảo `.env` trỏ tới đúng database mới. Trong PowerShell tại `dealhunter-api`:
+Lựa chọn mật khẩu Admin lúc tạo tài khoản lần đầu, sau đó chạy seed:
 
-```powershell
-$env:PYTHONPATH = "$PWD\src"
-python -m flask --app manage:app db upgrade
-python -m flask --app manage:app db current
-```
-
-Đặt mật khẩu Admin lúc tạo tài khoản lần đầu, sau đó chạy seed:
-
-```powershell
-$env:DEALHUNTER_ADMIN_PASSWORD = "CHON_MAT_KHAU_ADMIN"
-python -m scripts.seed_data
+```bash
+read -rsp "Admin password: " DEALHUNTER_ADMIN_PASSWORD
+echo
+export DEALHUNTER_ADMIN_PASSWORD
+docker compose run --rm -e DEALHUNTER_ADMIN_PASSWORD web python scripts/seed_data.py
+unset DEALHUNTER_ADMIN_PASSWORD
 ```
 
 Seed tạo Admin `admin@dealhunter.vn` và các platform Shopee, Tiki, Lazada nếu chúng chưa có. Seed không tự đổi mật khẩu tài khoản đã tồn tại. Không chạy `flask db init`; repository đã có sẵn migration.
 
 Khi có thay đổi model cần migration mới, tạo migration và áp dụng sau khi review:
 
-```powershell
-python -m flask --app manage:app db migrate -m "mo-ta-thay-doi"
-python -m flask --app manage:app db upgrade
+```bash
+docker compose up --pull always --build -d web celery_worker celery_beat
+docker compose exec web flask --app manage db upgrade
 ```
 
 ## 7. Kiểm thử bằng Postman
 
-Tạo Collection `DealHunter API` với variables:
+Đảm bảo container chạy trước khi bạn chạy collection.
 
-| Variable | Giá trị |
-|---|---|
-| `base_url` | `http://127.0.0.1:8000/api/v1` |
-| `token` | Để trống tới khi đăng nhập |
+Từ phần mềm, tạo Workspace mới từ góc trái trên màn hình, khởi tạo path folder nơi bạn lưu source file của hệ thống.
 
-Trong Collection → **Authorization**, chọn **Bearer Token**, nhập `{{token}}`. Các request xác thực chọn **Inherit auth from parent**.
+Sau đó, xuất phát từ góc trái phải màn hình, từ ba mục Local Items | Local History | Local Files, chọn Local Items
+
+Sau đó, dưới mục "Collections, bấm "DealHunter API Test Collection", chuyển sang góc trái, chọn Local Environment và chạy Run.
+
+Các thông tin Local Environment có thể được thay đổi dưới mục Environment -> Local Environment, các biến trong collection có thể được kiểm tra qua mục Variable của Collection. Các biến được tự động cập nhật trong quá trình chạy tests.
 
 ### Đăng nhập
 
@@ -225,8 +213,6 @@ Body → raw → JSON:
   "password": "MAT_KHAU_ADMIN_DA_DUOC_TAO"
 }
 ```
-
-Copy `data.access_token` trong response vào biến Collection `token`. Mật khẩu là mật khẩu đã dùng khi Admin được tạo; sửa `.env` sau đó không tự đổi mật khẩu đã lưu.
 
 ### Xem và tìm voucher
 
@@ -325,20 +311,20 @@ docker exec dealhunter-postgres psql -U dealhunter -d dealhunter -c "\dt"
 
 ## 10. Các API chính
 
-| Method | Endpoint | Mô tả |
-|---|---|---|
-| POST | `/auth/login` | Đăng nhập, lấy access/refresh token |
-| GET | `/vouchers` | Tìm, lọc, sắp xếp và phân trang voucher |
-| GET | `/vouchers/{voucher_id}` | Xem voucher |
-| GET | `/saved-vouchers` | Xem voucher đã lưu của user hiện tại |
-| POST | `/saved-vouchers` | Lưu voucher |
-| DELETE | `/saved-vouchers/{saved_voucher_id}` | Bỏ lưu voucher |
-| GET | `/notifications` | Xem thông báo của user hiện tại |
-| PATCH | `/notifications/{notification_id}` | Cập nhật trạng thái đã đọc |
-| POST | `/collection-jobs/sync-now` | Đồng bộ AccessTrade trực tiếp, chờ kết quả |
-| POST | `/collection-runs` | Enqueue đồng bộ bất đồng bộ qua Celery |
-| GET | `/collection-jobs` | Lọc và phân trang lịch sử đồng bộ |
-| GET | `/collection-jobs/{run_id}` | Xem chi tiết job |
+| Method | Endpoint                             | Mô tả                                      |
+| ------ | ------------------------------------ | ------------------------------------------ |
+| POST   | `/auth/login`                        | Đăng nhập, lấy access/refresh token        |
+| GET    | `/vouchers`                          | Tìm, lọc, sắp xếp và phân trang voucher    |
+| GET    | `/vouchers/{voucher_id}`             | Xem voucher                                |
+| GET    | `/saved-vouchers`                    | Xem voucher đã lưu của user hiện tại       |
+| POST   | `/saved-vouchers`                    | Lưu voucher                                |
+| DELETE | `/saved-vouchers/{saved_voucher_id}` | Bỏ lưu voucher                             |
+| GET    | `/notifications`                     | Xem thông báo của user hiện tại            |
+| PATCH  | `/notifications/{notification_id}`   | Cập nhật trạng thái đã đọc                 |
+| POST   | `/collection-jobs/sync-now`          | Đồng bộ AccessTrade trực tiếp, chờ kết quả |
+| POST   | `/collection-runs`                   | Enqueue đồng bộ bất đồng bộ qua Celery     |
+| GET    | `/collection-jobs`                   | Lọc và phân trang lịch sử đồng bộ          |
+| GET    | `/collection-jobs/{run_id}`          | Xem chi tiết job                           |
 
 Đặc tả request/response đầy đủ: `openapi/openapi.yaml`.
 

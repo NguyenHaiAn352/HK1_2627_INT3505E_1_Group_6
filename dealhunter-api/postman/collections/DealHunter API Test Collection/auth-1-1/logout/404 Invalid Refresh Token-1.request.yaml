@@ -6,7 +6,7 @@ body:
   type: json
   content: "{\r
 
-    \    \"refresh_token\": \"invalid-token\"\r
+    \    \"refresh_token\": \"cb7e0f84-55cd-4587-a054-59e85292c476\"\r
 
     }"
 auth:

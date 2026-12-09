@@ -1,0 +1,36 @@
+$kind: http-request
+url: "{{baseUrl}}/users/me"
+method: GET
+body:
+  type: json
+  content: ""
+auth:
+  type: bearer
+  credentials:
+    token: "{{normalAccessToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      const response = pm.response.json();
+
+      pm.test("Response must be an object", function () {
+          pm.expect(response).to.be.an('object');
+      });
+
+      pm.test("Response has required fields", function () {
+          pm.expect(response).to.have.property('id');
+          pm.expect(response).to.have.property('email');
+          pm.expect(response).to.have.property('created_at');
+          pm.expect(response).to.have.property('updated_at');
+          pm.expect(response).to.have.property('role');
+      });
+
+      if (response.id) {
+          pm.environment.set("userId", response.id);
+      }
+    language: text/javascript
+order: 2000
