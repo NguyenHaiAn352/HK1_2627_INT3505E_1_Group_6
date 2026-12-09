@@ -12,6 +12,8 @@ tags:
   description: Danh mục sàn thương mại điện tử.
 - name: Vouchers
   description: Tìm kiếm và xem voucher đã đồng bộ.
+- name: Extension
+  description: Gợi ý voucher Shopee cho Chrome Extension.
 - name: Preferences
   description: Bộ tiêu chí săn voucher cá nhân hóa.
 - name: SavedVouchers
@@ -548,6 +550,27 @@ paths:
         '422': {$ref: '#/components/responses/UnprocessableContent'}
         '500':
           $ref: '#/components/responses/InternalServerError'
+
+  /extension/match-vouchers:
+    post:
+      tags: [Extension]
+      operationId: api.controllers.extension.match_vouchers
+      summary: Gợi ý voucher phù hợp cho trang Shopee hiện tại
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ExtensionMatchRequest'}
+      responses:
+        '200':
+          description: Các voucher phù hợp, gồm voucher đủ điều kiện và voucher cần mua thêm.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ExtensionMatchEnvelope'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '422': {$ref: '#/components/responses/UnprocessableContent'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
 
   /saved-vouchers:
     get:
@@ -1486,6 +1509,91 @@ components:
         data:
           type: array
           items: {$ref: '#/components/schemas/Voucher'}
+        error: {type: object, nullable: true}
+        meta: {$ref: '#/components/schemas/ApiMeta'}
+      additionalProperties: false
+
+    ExtensionMatchRequest:
+      type: object
+      additionalProperties: false
+      required: [url, page_type, product_title, shop_name, cart_total]
+      properties:
+        url: {type: string, minLength: 1, maxLength: 2048}
+        page_type: {type: string, enum: [PRODUCT, CART, CHECKOUT, OTHER]}
+        product_title: {type: string, maxLength: 500, nullable: true}
+        shop_name: {type: string, maxLength: 200, nullable: true}
+        cart_total: {type: number, minimum: 0, maximum: 9999999999.99}
+
+    ExtensionVoucherMatch:
+      type: object
+      required:
+        - id
+        - code
+        - title
+        - description
+        - discount_type
+        - discount_value
+        - max_discount
+        - min_order_value
+        - category_name
+        - expiry_date
+        - source_url
+        - estimated_saving
+        - is_eligible
+        - missing_amount
+        - match_score
+      properties:
+        id: {type: string, format: uuid}
+        code: {type: string, nullable: true}
+        title: {type: string}
+        description: {type: string, nullable: true}
+        discount_type: {type: string, enum: [FIXED_AMOUNT, PERCENTAGE, FREE_SHIPPING]}
+        discount_value: {type: number, nullable: true}
+        max_discount: {type: number, nullable: true}
+        min_order_value: {type: number}
+        category_name: {type: string, nullable: true}
+        expiry_date: {type: string, format: date-time}
+        source_url: {type: string, nullable: true}
+        estimated_saving: {type: number}
+        is_eligible: {type: boolean}
+        missing_amount: {type: number}
+        match_score: {type: integer, minimum: 0}
+      additionalProperties: false
+
+    ExtensionMatchData:
+      type: object
+      required:
+        - page_type
+        - cart_total
+        - total_matches
+        - eligible_count
+        - buy_more_count
+        - matches
+        - eligible_vouchers
+        - buy_more_vouchers
+      properties:
+        page_type: {type: string, enum: [PRODUCT, CART, CHECKOUT, OTHER]}
+        cart_total: {type: number}
+        total_matches: {type: integer, minimum: 0}
+        eligible_count: {type: integer, minimum: 0}
+        buy_more_count: {type: integer, minimum: 0}
+        matches:
+          type: array
+          items: {$ref: '#/components/schemas/ExtensionVoucherMatch'}
+        eligible_vouchers:
+          type: array
+          items: {$ref: '#/components/schemas/ExtensionVoucherMatch'}
+        buy_more_vouchers:
+          type: array
+          items: {$ref: '#/components/schemas/ExtensionVoucherMatch'}
+      additionalProperties: false
+
+    ExtensionMatchEnvelope:
+      type: object
+      required: [success, data, error, meta]
+      properties:
+        success: {type: boolean, enum: [true]}
+        data: {$ref: '#/components/schemas/ExtensionMatchData'}
         error: {type: object, nullable: true}
         meta: {$ref: '#/components/schemas/ApiMeta'}
       additionalProperties: false
