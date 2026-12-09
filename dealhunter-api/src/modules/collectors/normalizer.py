@@ -12,12 +12,13 @@ from collections.abc import Mapping
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 logger = logging.getLogger(__name__)
 
 VIETNAM_TZ = timezone(timedelta(hours=7))
 CENT = Decimal("0.01")
+ACCESSTRADE_SHOPEE_PUBLISHER_ID = "7119084086432360978"
 
 PLATFORM_ALIASES = {
     "tikivn": "tiki",
@@ -214,6 +215,12 @@ class VoucherNormalizer:
         source_url = self._source_url(raw.get("aff_link")) or self._source_url(
             raw.get("link")
         )
+        if platform_slug == "shopee" and source_url is not None:
+            source_url = self._repair_shopee_promotion_link(
+                source_url,
+                title=title,
+                category_name=_first_category(raw.get("categories")),
+            )
 
         payload: dict[str, Any] = {
             "platform_slug": platform_slug,
@@ -294,6 +301,54 @@ class VoucherNormalizer:
         if parsed.scheme.casefold() not in {"http", "https"} or not parsed.netloc:
             return None
         return url
+
+    @staticmethod
+    def _repair_shopee_promotion_link(
+        raw_source_url: str, *, title: str, category_name: str | None
+    ) -> str:
+        parsed_source = urlsplit(raw_source_url)
+        source_host = (parsed_source.hostname or "").casefold()
+        if source_host != "isclix.com" and not source_host.endswith(
+            ".isclix.com"
+        ):
+            return raw_source_url
+        if not parsed_source.path.startswith("/deep_link/"):
+            return raw_source_url
+
+        target_url = parse_qs(parsed_source.query).get("url", [""])[0]
+        parsed_target = urlsplit(target_url)
+        target_host = (parsed_target.hostname or "").casefold()
+        if (
+            target_host != "shopee.vn"
+            and not target_host.endswith(".shopee.vn")
+        ):
+            return raw_source_url
+        if parsed_target.path.rstrip("/") != "/search":
+            return raw_source_url
+        if "promotionId" not in parse_qs(parsed_target.query):
+            return raw_source_url
+
+        bracket_match = re.search(r"^\[([^\]]+)\]", title)
+        if bracket_match:
+            keyword = re.sub(r"[^\w\s]", " ", bracket_match.group(1))
+            keyword = re.sub(r"\s+", " ", keyword).strip()
+        elif category_name and category_name != "Other":
+            keyword = category_name
+        else:
+            keyword = ""
+
+        if keyword:
+            target_url = "https://shopee.vn/search?" + urlencode(
+                {"keyword": keyword}
+            )
+        else:
+            target_url = "https://shopee.vn/m/ma-giam-gia"
+
+        return (
+            "https://go.isclix.com/deep_link/"
+            f"{ACCESSTRADE_SHOPEE_PUBLISHER_ID}?"
+            f"{urlencode({'url': target_url})}"
+        )
 
     @staticmethod
     def _optional_int(value: Any) -> int | None:

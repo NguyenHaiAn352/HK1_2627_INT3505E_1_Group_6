@@ -1,0 +1,143 @@
+#dealhunter-extension-host {
+  all: initial !important;
+  position: fixed !important;
+  right: 18px !important;
+  bottom: 20px !important;
+  z-index: 2147483647 !important;
+  color: #1f2937 !important;
+  font: 14px/1.45 Arial, sans-serif !important;
+}
+
+#dealhunter-extension-host *,
+#dealhunter-extension-host *::before,
+#dealhunter-extension-host *::after {
+  box-sizing: border-box !important;
+  font-family: Arial, sans-serif !important;
+}
+
+#dealhunter-floating-badge {
+  border: 0 !important;
+  border-radius: 999px !important;
+  padding: 11px 16px !important;
+  background: #e95732 !important;
+  color: #fff !important;
+  box-shadow: 0 5px 18px rgb(0 0 0 / 22%) !important;
+  cursor: pointer !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+}
+
+#dealhunter-panel {
+  position: absolute !important;
+  right: 0 !important;
+  bottom: 56px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+  width: 370px !important;
+  max-width: calc(100vw - 28px) !important;
+  max-height: min(78vh, 680px) !important;
+  overflow: auto !important;
+  padding: 16px !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 14px !important;
+  background: #fff !important;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 24%) !important;
+  color: #1f2937 !important;
+}
+
+#dealhunter-panel[hidden] {
+  display: none !important;
+}
+
+#dealhunter-panel .dh-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  font-size: 17px !important;
+}
+
+#dealhunter-panel button {
+  cursor: pointer !important;
+}
+
+#dealhunter-panel .dh-close {
+  border: 0 !important;
+  border-radius: 6px !important;
+  padding: 6px 9px !important;
+  background: #f3f4f6 !important;
+  color: #374151 !important;
+}
+
+#dealhunter-panel .dh-status {
+  margin: 0 !important;
+  color: #5b6472 !important;
+  font-size: 12px !important;
+}
+
+#dealhunter-panel .dh-section h3 {
+  margin: 4px 0 8px !important;
+  color: #b83b21 !important;
+  font-size: 14px !important;
+}
+
+#dealhunter-panel .dh-list {
+  display: grid !important;
+  gap: 8px !important;
+}
+
+#dealhunter-panel .dh-voucher {
+  border: 1px solid #eee !important;
+  border-radius: 10px !important;
+  padding: 10px !important;
+  background: #fffaf8 !important;
+}
+
+#dealhunter-panel .dh-voucher-title {
+  display: block !important;
+  color: #1f2937 !important;
+  font-size: 13px !important;
+}
+
+#dealhunter-panel .dh-voucher p {
+  margin: 5px 0 0 !important;
+  color: #555 !important;
+  font-size: 12px !important;
+}
+
+#dealhunter-panel .dh-voucher .dh-discount {
+  color: #c64026 !important;
+  font-weight: 700 !important;
+}
+
+#dealhunter-panel .dh-voucher .dh-missing {
+  color: #9a5d00 !important;
+}
+
+#dealhunter-panel .dh-voucher .dh-code {
+  color: #1f2937 !important;
+  font-weight: 700 !important;
+  overflow-wrap: anywhere !important;
+}
+
+#dealhunter-panel .dh-copy {
+  margin-top: 9px !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  padding: 7px 10px !important;
+  background: #e95732 !important;
+  color: #fff !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+
+#dealhunter-panel .dh-copy:disabled {
+  background: #16834b !important;
+  cursor: default !important;
+}
+
+#dealhunter-panel .dh-empty {
+  margin: 0 !important;
+  color: #737b87 !important;
+  font-size: 12px !important;
+}
