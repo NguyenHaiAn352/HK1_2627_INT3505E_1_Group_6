@@ -19,10 +19,13 @@ from api.services.notification_services import NotificationService
 from api.services.auth_service import AuthService
 from api.services.catalog_service import CatalogService
 from api.services.collection_service import CollectionService
+from api.services.interaction_service import InteractionService
 from api.services.preference_service import PreferenceService
+from api.services.recommendation_service import RecommendationService
 from api.services.user_service import UserService
 from api.services.voucher_services import VoucherService
 from api.services.extension_match_service import ExtensionMatchService
+from api.ml.recommender import VoucherRecommender
 
 import api.models
 
@@ -88,7 +91,15 @@ def create_app(test_config=None):
     flask_app.extensions["preference_service"] = PreferenceService()
     flask_app.extensions["user_service"] = UserService()
     flask_app.extensions["collection_service"] = CollectionService()
-    flask_app.extensions["extension_match_service"] = ExtensionMatchService()
+    recommender = VoucherRecommender()
+    flask_app.extensions["voucher_recommender"] = recommender
+    flask_app.extensions["recommendation_service"] = RecommendationService(
+        recommender
+    )
+    flask_app.extensions["extension_match_service"] = ExtensionMatchService(
+        recommender
+    )
+    flask_app.extensions["interaction_service"] = InteractionService()
 
     from api.controllers.auth import configure_security_app
 

@@ -9,3 +9,20 @@ export const send=(method,path,body,auth=true)=>request(path,{method,body,auth})
 export const id=v=>encodeURIComponent(v);
 export const money=v=>v==null?'—':new Intl.NumberFormat('vi-VN',{style:'currency',currency:'VND'}).format(v);
 export const date=v=>v?new Date(v).toLocaleString('vi-VN'):'—';
+
+function getInteractionSessionId(){
+  const key='dealhunter.interaction.session';
+  let value=localStorage.getItem(key);
+  if(!value){value=crypto.randomUUID();localStorage.setItem(key,value)}
+  return value;
+}
+
+export async function logInteraction({voucher_id,product_title=null,cart_total=null,action_type}){
+  return send('POST','/interactions',{
+    session_id:getInteractionSessionId(),
+    voucher_id,
+    product_title,
+    cart_total,
+    action_type
+  },false);
+}
