@@ -4,78 +4,44 @@ url: "{{baseUrl}}/platforms/{{platformId}}"
 method: GET
 scripts:
   - type: afterResponse
-    code: "pm.test(\"Status code is 200\", () => {\r
+    code: |-
+      pm.test("Status code is 200", () => {
+          pm.response.to.have.status(200);
+      });
 
-      \    pm.response.to.have.status(200);\r
+      const responseJson = pm.response.json();
+      const platform = responseJson.data;
 
-      });\r
+      pm.test("Response is an object", () => {
+          pm.expect(platform).to.be.an("object");
+      });
 
-      \r
+      pm.test("Required fields exist", () => {
+          pm.expect(platform).to.have.property("id");
+          pm.expect(platform).to.have.property("name");
+          pm.expect(platform).to.have.property("slug");
+          pm.expect(platform).to.have.property("status");
+          pm.expect(platform).to.have.property("created_at");
+          pm.expect(platform).to.have.property("updated_at");
+      });
 
-      const platform = pm.response.json();\r
+      pm.test("Returned ID matches requested ID", () => {
+          pm.expect(platform.id)
+            .to.eql(pm.variables.get("platformId"));
+      });
 
-      \r
+      pm.test("UUID format is valid", () => {
+          pm.expect(platform.id)
+            .to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+      });
 
-      pm.test(\"Response is an object\", () => {\r
+      pm.test("Timestamps are valid", () => {
+          pm.expect(Date.parse(platform.created_at))
+            .to.not.be.NaN;
 
-      \    pm.expect(platform).to.be.an(\"object\");\r
-
-      });\r
-
-      \r
-
-      pm.test(\"Required fields exist\", () => {\r
-
-      \    pm.expect(platform).to.have.property(\"id\");\r
-
-      \    pm.expect(platform).to.have.property(\"name\");\r
-
-      \    pm.expect(platform).to.have.property(\"slug\");\r
-
-      \    pm.expect(platform).to.have.property(\"status\");\r
-
-      \    pm.expect(platform).to.have.property(\"created_at\");\r
-
-      \    pm.expect(platform).to.have.property(\"updated_at\");\r
-
-      });\r
-
-      \r
-
-      pm.test(\"Returned ID matches requested ID\", () => {\r
-
-      \    pm.expect(platform.id)\r
-
-      \      .to.eql(pm.variables.get(\"platformId\"));\r
-
-      });\r
-
-      \r
-
-      pm.test(\"UUID format is valid\", () => {\r
-
-      \    pm.expect(platform.id)\r
-
-      \      .to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);\r
-
-      });\r
-
-      \r
-
-      pm.test(\"Timestamps are valid\", () => {\r
-
-      \    pm.expect(Date.parse(platform.created_at))\r
-
-      \      .to.not.be.NaN;\r
-
-      \r
-
-      \    pm.expect(Date.parse(platform.updated_at))\r
-
-      \      .to.not.be.NaN;\r
-
-      });"
+          pm.expect(Date.parse(platform.updated_at))
+            .to.not.be.NaN;
+      });
     language: text/javascript
 settings: {}
-examples: .resources/200 - Happy Path.resources/examples
 order: 3000

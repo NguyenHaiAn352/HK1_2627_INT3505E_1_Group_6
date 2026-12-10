@@ -1,5 +1,5 @@
 $kind: http-request
-url: "{{baseUrl}}/platforms/{{platformId}}"
+url: "{{baseUrl}}/platforms/9346ff56-057b-4a68-8c66-1b761b298757"
 method: GET
 scripts:
   - type: afterResponse
@@ -43,5 +43,4 @@ scripts:
 
       });"
     language: text/javascript
-examples: .resources/404 - platformId that doesn't exist.resources/examples
 order: 1000

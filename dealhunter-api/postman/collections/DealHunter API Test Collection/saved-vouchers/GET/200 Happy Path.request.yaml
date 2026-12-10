@@ -1,6 +1,10 @@
 $kind: http-request
-url: "{{baseUrl}}/saved-vouchers/{{userId}}"
+url: "{{baseUrl}}/saved-vouchers"
 method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{normalAccessToken}}"
 scripts:
   - type: afterResponse
     code: "pm.test(\"Status code is 200\", () => {\r

@@ -66,6 +66,7 @@ paths:
                 meta:
                   timestamp: '2026-11-23T09:00:00Z'
         '400': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/UnprocessableContent'}
         '500': {$ref: '#/components/responses/ApiError'}
     post:
       tags: [Platforms]
@@ -121,6 +122,7 @@ paths:
                   timestamp: '2026-11-23T09:00:00Z'
         '400':
           $ref: '#/components/responses/ApiError'
+        '422': {$ref: '#/components/responses/UnprocessableContent'}
         '404': {$ref: '#/components/responses/ApiError'}
         '500': {$ref: '#/components/responses/ApiError'}
     patch:
@@ -244,6 +246,7 @@ paths:
                   page_size: 20
                   total: 1
         '400': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/UnprocessableContent'}
         '500':
           $ref: '#/components/responses/ApiError'
 
@@ -283,6 +286,7 @@ paths:
                   timestamp: '2026-11-23T09:00:00Z'
         '400':
           $ref: '#/components/responses/ApiError'
+        '422': {$ref: '#/components/responses/UnprocessableContent'}
         '404': {$ref: '#/components/responses/ApiError'}
         '500':
           $ref: '#/components/responses/ApiError'
@@ -331,6 +335,8 @@ paths:
         '401': {$ref: '#/components/responses/ApiError'}
         '403': {$ref: '#/components/responses/ApiError'}
         '404': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/UnprocessableContent'}
+
 
   /collection-jobs/sync-now:
     post:
@@ -395,6 +401,7 @@ paths:
                   created_at: "2026-11-23T09:00:00+07:00"
                   updated_at: "2026-11-23T09:00:00+07:00"
         "400": { $ref: "#/components/responses/BadRequest" }
+        '422': {$ref: '#/components/responses/UnprocessableContent'}
         "500":
           $ref: "#/components/responses/InternalServerError"
     post:
@@ -482,6 +489,7 @@ paths:
         "400":
           $ref: "#/components/responses/BadRequest"
         "404": { $ref: "#/components/responses/NotFound" }
+        '422': {$ref: '#/components/responses/UnprocessableContent'}
         "500":
           $ref: "#/components/responses/InternalServerError"
     patch:
@@ -543,6 +551,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/UnprocessableContent'}
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -696,6 +705,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/UnprocessableContent'}
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -737,6 +747,7 @@ paths:
                   is_read: false
                   created_at: "2026-11-23T09:00:00+07:00"
         "400": { $ref: "#/components/responses/BadRequest" }
+        '422': {$ref: '#/components/responses/UnprocessableContent'}
         "500":
           $ref: "#/components/responses/InternalServerError"
 
@@ -831,6 +842,7 @@ paths:
                   started_at: "2026-11-23T09:00:00+07:00"
                   finished_at: "2026-11-23T09:05:00+07:00"
         "400": { $ref: "#/components/responses/BadRequest" }
+        '422': {$ref: '#/components/responses/UnprocessableContent'}
         "500":
           $ref: "#/components/responses/InternalServerError"
     post:
@@ -886,6 +898,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "415":
           $ref: "#/components/responses/UnsupportedMediaType"
+        "422": { $ref: "#/components/responses/UnprocessableContent" }
         "500":
           $ref: "#/components/responses/InternalServerError"
         "503":
@@ -923,6 +936,7 @@ paths:
         "400":
           $ref: "#/components/responses/BadRequest"
         "404": { $ref: "#/components/responses/NotFound" }
+        '422': {$ref: '#/components/responses/UnprocessableContent'}
         "500":
           $ref: "#/components/responses/InternalServerError"
 
@@ -976,6 +990,7 @@ paths:
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/UnprocessableContent'}
         '500': {$ref: '#/components/responses/InternalServerError'}
 
   /collection-jobs/{run_id}:
@@ -997,6 +1012,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/UnprocessableContent'}
         '500': {$ref: '#/components/responses/InternalServerError'}
 
   /auth/register:
@@ -1040,6 +1056,7 @@ paths:
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/InvalidCredentials'}
         '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '422': {$ref: '#/components/responses/UnprocessableContent'}
         '429': {$ref: '#/components/responses/TooManyRequests'}
         '500': {$ref: '#/components/responses/InternalServerError'}
 
@@ -1066,6 +1083,7 @@ paths:
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/InvalidRefreshToken'}
         '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '422': {$ref: '#/components/responses/UnprocessableContent'}
         '500': {$ref: '#/components/responses/InternalServerError'}
 
   /auth/logout:
@@ -1092,6 +1110,7 @@ paths:
         '401': {$ref: '#/components/responses/InvalidAccessToken'}
         '404': {$ref: '#/components/responses/RefreshTokenNotFound'}
         '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '422': {$ref: '#/components/responses/UnprocessableContent'}
         '500': {$ref: '#/components/responses/InternalServerError'}
 
   /users:
@@ -1118,6 +1137,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '400': {$ref: '#/components/responses/BadRequest'}
+        '422': {$ref: '#/components/responses/UnprocessableContent'}
         '500': {$ref: '#/components/responses/InternalServerError'}
 
   /users/me:
@@ -1199,22 +1219,12 @@ components:
 
   responses:
     ApiError:
-      description: Lỗi API theo JSON envelope chuẩn.
+      description: Lỗi API theo định dạng RFC 9457 Problem Details.
       content:
-        application/json:
-          schema: {$ref: '#/components/schemas/ApiErrorEnvelope'}
-          example:
-            success: false
-            data:
-            error:
-              code: VALIDATION_ERROR
-              message: Request data is invalid.
-            meta:
-              timestamp: '2026-11-23T09:00:00Z'
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/ProblemDetails'}
     BadRequest:
-      description:
-        "400 Bad Request. Yêu cầu không hợp lệ: cú pháp JSON, tham số truy vấn hoặc định dạng UUID không
-        đúng."
+      description: "400 Bad Request. JSON không thể phân tích cú pháp. Lỗi schema hoặc tham số được trả về bằng 422."
       content:
         application/problem+json:
           schema:
@@ -1223,7 +1233,7 @@ components:
             type: about:blank
             title: Bad Request
             status: 400
-            detail: UUID hoặc query parameter không hợp lệ.
+            detail: JSON không đúng cú pháp.
             code: BAD_REQUEST
     NotFound:
       description: 404 Not Found. Không tìm thấy tài nguyên được yêu cầu hoặc tài nguyên được tham chiếu.
@@ -1273,7 +1283,7 @@ components:
             title: Unprocessable Content
             status: 422
             detail: Dữ liệu không thỏa mãn quy tắc nghiệp vụ.
-            code: VALIDATION_ERROR
+            code: UNPROCESSABLE_CONTENT
     InternalServerError:
       description: 500 Internal Server Error. Có lỗi không mong muốn ở phía máy chủ.
       content:
@@ -1744,15 +1754,19 @@ components:
           description: Mã lỗi nghiệp vụ ổn định để client xử lý; không dùng detail làm điều kiện logic.
           enum:
           - BAD_REQUEST
+          - UNPROCESSABLE_CONTENT
           - VALIDATION_ERROR
           - UNAUTHORIZED
+          - INVALID_TOKEN
           - INVALID_CREDENTIALS
           - INVALID_ACCESS_TOKEN
           - INVALID_REFRESH_TOKEN
+          - INVALID_GMAIL
           - FORBIDDEN
           - NOT_FOUND
           - EMAIL_ALREADY_REGISTERED
           - REFRESH_TOKEN_NOT_FOUND
+          - INVALID_PLATFORM_ID
           - METHOD_NOT_ALLOWED
           - RESOURCE_CONFLICT
           - UNSUPPORTED_MEDIA_TYPE
@@ -1911,8 +1925,8 @@ components:
           description: null hoặc bỏ trống nghĩa là áp dụng tất cả sàn.
         keyword: { type: string, maxLength: 100, nullable: true }
         discount_type: { type: string, maxLength: 30, nullable: true }
-        min_discount: { type: number, multipleOf: 0.01, nullable: true }
-        max_min_order_value: { type: number, multipleOf: 0.01, nullable: true }
+        min_discount: { type: number, multipleOf: 0.01, minimum: 0, exclusiveMinimum: true, nullable: true }
+        max_min_order_value: { type: number, multipleOf: 0.01, minimum: 0, exclusiveMinimum: true, nullable: true }
         is_active: { type: boolean, default: true }
 
     UserPreference:
@@ -1934,8 +1948,8 @@ components:
         platform_id: {type: string, format: uuid, nullable: true}
         keyword: {type: string, maxLength: 100, nullable: true}
         discount_type: {type: string, maxLength: 30, nullable: true}
-        min_discount: {type: number, multipleOf: 0.01, nullable: true}
-        max_min_order_value: {type: number, multipleOf: 0.01, nullable: true}
+        min_discount: { type: number, multipleOf: 0.01, minimum: 0, exclusiveMinimum: true, nullable: true }
+        max_min_order_value: { type: number, multipleOf: 0.01, minimum: 0, exclusiveMinimum: true, nullable: true }
         is_active: {type: boolean, default: true}
 
     PreferenceUpdate:

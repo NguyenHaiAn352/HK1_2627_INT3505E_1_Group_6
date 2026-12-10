@@ -47,4 +47,4 @@ scripts:
 
       pm.expect(error.code).to.eql(\"UNSUPPORTED_MEDIA_TYPE\");"
     language: text/javascript
-order: 7000
+order: 8000

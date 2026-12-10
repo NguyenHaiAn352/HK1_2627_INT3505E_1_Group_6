@@ -8,7 +8,7 @@ auth:
     token: "{{accessToken}}"
 scripts:
   - type: afterResponse
-    code: |-
+    code: |
       pm.test("Status code is 200", function () {
           pm.response.to.have.status(200);
       });
@@ -36,9 +36,5 @@ scripts:
               pm.expect(item).to.have.property('role');
           }
       });
-
-      if (response.items && response.items.length > 0) {
-          pm.collectionVariables.set("userId", response.items[0].id);
-      }
     language: text/javascript
 order: 2000

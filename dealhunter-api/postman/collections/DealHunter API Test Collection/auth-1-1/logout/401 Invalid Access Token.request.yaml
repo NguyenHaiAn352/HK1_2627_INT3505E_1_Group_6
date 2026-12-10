@@ -3,7 +3,11 @@ url: "{{baseUrl}}/auth/logout"
 method: POST
 body:
   type: json
-  content: ""
+  content: "{\r
+
+    \    \"refresh_token\": \"{{refreshToken}}\"\r
+
+    }"
 auth:
   type: bearer
   credentials:

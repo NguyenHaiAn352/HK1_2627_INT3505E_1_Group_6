@@ -1,8 +1,6 @@
 $kind: http-request
-url: "{{baseUrl}}/notifications?user_id={{userId}}"
+url: "{{baseUrl}}/notifications"
 method: GET
-queryParams:
-  user_id: "{{userId}}"
 scripts:
   - type: afterResponse
     code: "pm.test(\"Status code is 200\", () => {\r

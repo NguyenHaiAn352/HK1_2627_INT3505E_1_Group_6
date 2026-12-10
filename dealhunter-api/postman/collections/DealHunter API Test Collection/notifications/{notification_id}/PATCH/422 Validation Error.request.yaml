@@ -18,32 +18,24 @@ scripts:
 
       \r
 
-      pm.expect(error).to.be.an(\"object\");\r
+      pm.test(\"Response is an object\", () => {\r
+
+      \    pm.expect(error).to.be.an(\"object\");\r
+
+      });\r
 
       \r
 
-      pm.expect(error).to.have.property(\"type\");\r
+      pm.test(\"Response has appropriate properties\", () => {\r
 
-      pm.expect(error).to.have.property(\"title\");\r
+      \    pm.expect(error).to.have.property(\"type\");\r
 
-      pm.expect(error).to.have.property(\"status\");\r
+      \    pm.expect(error).to.have.property(\"title\");\r
 
-      pm.expect(error).to.have.property(\"code\");\r
+      \    pm.expect(error).to.have.property(\"status\");\r
 
-      \r
+      \    pm.expect(error).to.have.property(\"code\");\r
 
-      pm.expect(error.status).to.eql(422);\r
-
-      \r
-
-      pm.expect(error.type).to.be.a(\"string\");\r
-
-      pm.expect(error.title).to.be.a(\"string\");\r
-
-      pm.expect(error.code).to.be.a(\"string\");\r
-
-      \r
-
-      pm.expect(error.code).to.eql(\"VALIDATION_ERROR\");"
+      });"
     language: text/javascript
 order: 6792

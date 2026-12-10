@@ -2,7 +2,9 @@ import sys
 from pathlib import Path
 
 import connexion
+from connexion.datastructures import MediaTypeDict
 from connexion.exceptions import ProblemException
+from connexion.validators import VALIDATOR_MAP
 from dotenv import load_dotenv
 from connexion.middleware import MiddlewarePosition
 from starlette.middleware.cors import CORSMiddleware
@@ -26,6 +28,7 @@ from api.services.user_service import UserService
 from api.services.voucher_services import VoucherService
 from api.services.extension_match_service import ExtensionMatchService
 from api.ml.recommender import VoucherRecommender
+from api.request_validation import UnprocessableJSONRequestBodyValidator
 
 import api.models
 
@@ -105,12 +108,16 @@ def create_app(test_config=None):
 
     configure_security_app(flask_app)
 
+    body_validators = MediaTypeDict(VALIDATOR_MAP["body"])
+    body_validators["*/*json"] = UnprocessableJSONRequestBodyValidator
+
     api.add_api(
         str(OPENAPI_FILE),
         validate_responses=True,
         strict_validation=True,
         pythonic_params=True,
         resolver_error=501,
+        validator_map={"body": body_validators},
     )
 
     if flask_app.config.get("AUTO_CREATE_DB"):

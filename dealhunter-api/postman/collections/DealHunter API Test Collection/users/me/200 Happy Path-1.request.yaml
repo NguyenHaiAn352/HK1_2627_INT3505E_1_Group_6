@@ -1,4 +1,5 @@
 $kind: http-request
+name: 200 Happy Path
 url: "{{baseUrl}}/users/me"
 method: GET
 body:
@@ -44,4 +45,4 @@ scripts:
 
       });"
     language: text/javascript
-order: 1000
+order: 1456
