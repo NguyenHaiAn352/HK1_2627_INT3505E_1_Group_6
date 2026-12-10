@@ -2,6 +2,9 @@
 
 
 /* Advanced voucher filters and collection jobs */
+.voucher-card{display:flex;flex-direction:column}
+.voucher-content{display:flex;flex:1;flex-direction:column}
+.voucher-footer{margin-top:auto}
 .dh-advanced-filters{padding:18px;margin-bottom:18px}
 .dh-filter-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .dh-filter-field{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:13px;font-weight:600}

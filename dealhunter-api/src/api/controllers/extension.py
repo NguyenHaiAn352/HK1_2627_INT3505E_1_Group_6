@@ -17,6 +17,7 @@ def match_vouchers(body=None):
             product_title=body.get("product_title"),
             shop_name=body.get("shop_name"),
             cart_total=body.get("cart_total"),
+            query=body.get("query"),
         )
     except ValueError as exc:
         raise ApiError(ErrorCode.VALIDATION_ERROR, str(exc)) from exc

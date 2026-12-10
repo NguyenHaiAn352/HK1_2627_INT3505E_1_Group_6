@@ -15,3 +15,8 @@ python-dotenv
 argon2-cffi>=23,<26
 connexion[flask,uvicorn]>=3.3,<4
 requests>=2.31,<3.0
+numpy>=1.26,<3.0
+scipy>=1.11,<2.0
+scikit-learn>=1.5,<2.0
+joblib>=1.4,<2.0
+sentence-transformers>=3.0,<6.0

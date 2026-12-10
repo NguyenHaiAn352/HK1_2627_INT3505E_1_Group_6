@@ -69,6 +69,7 @@
   let selectionTimer = 0;
   let selectedShopOverride = '';
   let scanSequence = 0;
+  const loggedViewKeys = new Set();
 
   function pageTypeForLocation() {
     const path = location.pathname.toLowerCase();
@@ -343,6 +344,33 @@
     button.disabled = true;
   }
 
+  async function logInteraction(voucher, actionType) {
+    const response = await chrome.runtime.sendMessage({
+      type: 'LOG_INTERACTION',
+      interaction: {
+        voucher_id: voucher.id,
+        product_title:
+          pageState.context?.product_title ||
+          pageState.context?.shop_name ||
+          null,
+        cart_total: pageState.context?.cart_total ?? null,
+        action_type: actionType,
+      },
+    });
+    if (!response?.ok) {
+      throw new Error(response?.error || 'Không ghi nhận được tương tác.');
+    }
+  }
+
+  function safeVoucherUrl(value) {
+    try {
+      const url = new URL(value);
+      return ['http:', 'https:'].includes(url.protocol) ? url.href : null;
+    } catch {
+      return null;
+    }
+  }
+
   function renderVoucher(voucher, container) {
     const card = document.createElement('article');
     card.className = 'dh-voucher';
@@ -362,10 +390,15 @@
     const saving = document.createElement('p');
     saving.textContent = `Ước tính tiết kiệm: ${formatMoney(voucher.estimated_saving)}`;
 
+    const reason = document.createElement('p');
+    reason.className = 'dh-reason';
+    reason.textContent =
+      `${voucher.match_reason} · Độ phù hợp ${Math.round((voucher.relevance_score || 0) * 100)}%`;
+
     const minimum = document.createElement('p');
     minimum.textContent = `Đơn tối thiểu: ${formatMoney(voucher.min_order_value)}`;
 
-    card.append(title, discount, saving, minimum);
+    card.append(title, discount, saving, reason, minimum);
     if (!voucher.is_eligible) {
       const missing = document.createElement('p');
       missing.className = 'dh-missing';
@@ -382,7 +415,11 @@
       copyButton.className = 'dh-copy';
       copyButton.textContent = 'Copy mã';
       copyButton.addEventListener('click', () => {
-        copyCode(voucher.code, copyButton).catch(() => {
+        copyCode(voucher.code, copyButton).then(() =>
+          logInteraction(voucher, 'COPY_CODE').catch(() => {
+            status.textContent = 'Đã copy mã nhưng không ghi nhận được tương tác.';
+          }),
+        ).catch(() => {
           status.textContent = 'Không thể sao chép mã vào clipboard.';
         });
       });
@@ -392,6 +429,21 @@
       noCode.className = 'dh-no-code';
       noCode.textContent = 'Không cần mã';
       card.append(noCode);
+    }
+    const offerUrl = safeVoucherUrl(voucher.source_url);
+    if (offerUrl) {
+      const offerLink = document.createElement('a');
+      offerLink.className = 'dh-offer-link';
+      offerLink.href = offerUrl;
+      offerLink.target = '_blank';
+      offerLink.rel = 'noopener noreferrer';
+      offerLink.textContent = 'Đến ưu đãi';
+      offerLink.addEventListener('click', () => {
+        logInteraction(voucher, 'CLICK_LINK').catch(() => {
+          status.textContent = 'Không ghi nhận được lượt bấm ưu đãi.';
+        });
+      });
+      card.append(offerLink);
     }
     container.append(card);
   }
@@ -447,6 +499,14 @@
     renderList(eligibleList, eligible, 'Chưa có mã đủ điều kiện.');
     renderList(buyMoreList, buyMore, 'Không có mã gần mức đơn tối thiểu.');
     renderList(otherList, other, 'Không có voucher phù hợp khác.');
+    for (const voucher of data?.matches || []) {
+      const key = `${context?.url}:${context?.shop_name}:${voucher.id}`;
+      if (loggedViewKeys.has(key)) continue;
+      loggedViewKeys.add(key);
+      logInteraction(voucher, 'VIEW').catch(() => {
+        status.textContent = 'Không ghi nhận được một số lượt xem voucher.';
+      });
+    }
   }
 
   async function scanAndFetch(force = false) {

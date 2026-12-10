@@ -24,6 +24,24 @@ async function copyCode(code, button) {
   button.disabled = true;
 }
 
+async function logInteraction(voucher, actionType) {
+  const context = currentState?.context;
+  const result = await chrome.runtime.sendMessage({
+    type: 'LOG_INTERACTION',
+    interaction: {
+      voucher_id: voucher.id,
+      product_title: context?.product_title || context?.shop_name || null,
+      cart_total: context?.cart_total ?? null,
+      action_type: actionType,
+    },
+  });
+  if (!result?.ok) {
+    throw new Error(result?.error || 'Không ghi nhận được tương tác.');
+  }
+}
+
+let currentState = null;
+
 function renderVoucher(voucher, container) {
   const card = document.createElement('article');
   card.className = 'voucher-card';
@@ -39,7 +57,10 @@ function renderVoucher(voucher, container) {
         : `Giảm ${formatMoney(voucher.discount_value)} · Tiết kiệm ${formatMoney(voucher.estimated_saving)}`;
   const minimum = document.createElement('p');
   minimum.textContent = `Đơn tối thiểu ${formatMoney(voucher.min_order_value)}`;
-  card.append(title, discount, minimum);
+  const reason = document.createElement('p');
+  reason.textContent =
+    `${voucher.match_reason} · Độ phù hợp ${Math.round((voucher.relevance_score || 0) * 100)}%`;
+  card.append(title, discount, reason, minimum);
 
   if (!voucher.is_eligible) {
     const missing = document.createElement('p');
@@ -54,15 +75,42 @@ function renderVoucher(voucher, container) {
     button.type = 'button';
     button.textContent = 'Copy mã';
     button.addEventListener('click', () => {
-      copyCode(voucher.code, button).catch(error => {
-        statusElement.textContent = `Không copy được mã: ${error.message}`;
-      });
+      copyCode(voucher.code, button)
+        .then(() =>
+          logInteraction(voucher, 'COPY_CODE').catch(error => {
+            statusElement.textContent = `Đã copy nhưng không ghi nhận được: ${error.message}`;
+          }),
+        )
+        .catch(error => {
+          statusElement.textContent = `Không copy được mã: ${error.message}`;
+        });
     });
     card.append(code, button);
   } else {
     const noCode = document.createElement('p');
     noCode.textContent = 'Không cần mã';
     card.append(noCode);
+  }
+
+  if (voucher.source_url) {
+    try {
+      const source = new URL(voucher.source_url);
+      if (['http:', 'https:'].includes(source.protocol)) {
+        const link = document.createElement('a');
+        link.href = source.href;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'Đến ưu đãi';
+        link.addEventListener('click', () => {
+          logInteraction(voucher, 'CLICK_LINK').catch(error => {
+            statusElement.textContent = `Không ghi nhận được lượt bấm: ${error.message}`;
+          });
+        });
+        card.append(link);
+      }
+    } catch {
+      // Ignore malformed third-party URLs; the voucher can still be copied.
+    }
   }
   container.append(card);
 }
@@ -80,6 +128,7 @@ function renderList(container, rows, emptyMessage) {
 }
 
 function renderState(state) {
+  currentState = state;
   if (!state) {
     statusElement.textContent = 'Không nhận được trạng thái từ trang Shopee.';
     return;

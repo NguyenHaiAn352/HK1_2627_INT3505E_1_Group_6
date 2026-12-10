@@ -23,6 +23,32 @@ async function getBackendUrl() {
   );
 }
 
+async function getSessionId() {
+  const stored = await chrome.storage.local.get('dealhunterSessionId');
+  if (stored.dealhunterSessionId) return stored.dealhunterSessionId;
+  const sessionId = crypto.randomUUID();
+  await chrome.storage.local.set({ dealhunterSessionId: sessionId });
+  return sessionId;
+}
+
+async function logInteraction(interaction) {
+  const backendUrl = await getBackendUrl();
+  const sessionId = await getSessionId();
+  const response = await fetch(`${backendUrl}/api/v1/interactions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...interaction, session_id: sessionId }),
+  });
+  const payload = await response.json();
+  if (!response.ok || payload?.success !== true) {
+    throw new Error(
+      payload?.error?.message ||
+        `Không ghi nhận được tương tác (HTTP ${response.status}).`,
+    );
+  }
+  return payload.data;
+}
+
 async function cacheKey(backendUrl, pageUrl) {
   const bytes = new TextEncoder().encode(`${backendUrl}\n${pageUrl}`);
   const digest = await crypto.subtle.digest('SHA-256', bytes);
@@ -103,6 +129,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type === 'MATCH_VOUCHERS') {
     matchVouchers(message.context, Boolean(message.force))
       .then(sendResponse)
+      .catch(error => sendResponse({ ok: false, error: error.message }));
+    return true;
+  }
+
+  if (message?.type === 'LOG_INTERACTION') {
+    logInteraction(message.interaction)
+      .then(data => sendResponse({ ok: true, data }))
       .catch(error => sendResponse({ ok: false, error: error.message }));
     return true;
   }

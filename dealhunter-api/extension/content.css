@@ -110,6 +110,22 @@
   font-weight: 700 !important;
 }
 
+#dealhunter-panel .dh-voucher .dh-reason {
+  color: #5b6472 !important;
+}
+
+#dealhunter-panel .dh-offer-link {
+  display: inline-block !important;
+  margin-top: 9px !important;
+  border-radius: 6px !important;
+  padding: 7px 10px !important;
+  background: #fff0eb !important;
+  color: #b83b21 !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
+}
+
 #dealhunter-panel .dh-voucher .dh-missing {
   color: #9a5d00 !important;
 }
