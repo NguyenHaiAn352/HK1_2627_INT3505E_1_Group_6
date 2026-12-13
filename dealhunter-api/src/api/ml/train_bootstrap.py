@@ -60,7 +60,7 @@ def train_bootstrap(retrain: bool = False) -> int:
             indexed,
             recommender.active_semantic_backend,
         )
-        if recommender.active_semantic_backend == "sentence-transformers":
+        if recommender.active_semantic_backend in {"onnx", "sentence-transformers"}:
             LOGGER.info("Voucher embedding cache: %s", EMBEDDING_CACHE_PATH)
         if retrain:
             rows = retrain_from_logs(recommender)

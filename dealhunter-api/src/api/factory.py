@@ -105,6 +105,14 @@ def create_app(test_config=None):
     flask_app.extensions["extension_match_service"] = ExtensionMatchService(
         recommender
     )
+    if not flask_app.config.get("TESTING"):
+        import threading
+
+        threading.Thread(
+            target=recommender.warm_up,
+            name="voucher-recommender-warmup",
+            daemon=True,
+        ).start()
     flask_app.extensions["interaction_service"] = InteractionService()
 
     from api.controllers.auth import configure_security_app
