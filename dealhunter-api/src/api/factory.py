@@ -16,7 +16,7 @@ from api.exceptions import (
     connexion_error_handler,
     register_flask_error_handlers,
 )
-from api.extensions import db, jwt, migrate
+from api.extensions import db, jwt, limiter, migrate
 from api.services.saved_voucher_services import SavedVoucherService
 from api.services.notification_services import NotificationService
 from api.services.auth_service import AuthService
@@ -31,6 +31,8 @@ from api.services.voucher_services import VoucherService
 from api.services.extension_match_service import ExtensionMatchService
 from api.ml.recommender import VoucherRecommender
 from api.request_validation import UnprocessableJSONRequestBodyValidator
+from flask_limiter.errors import RateLimitExceeded
+from flask import jsonify
 
 import api.models
 
@@ -69,6 +71,32 @@ def create_app(test_config=None):
     if test_config:
         flask_app.config.update(test_config)
 
+    if not flask_app.config.get("TESTING"):
+        weak_secrets = {
+            "development-only-change-me-use-env-in-prod",
+            "dealhunter-secret-key",
+            "dealhunter-jwt-secret",
+        }
+        if (
+            not flask_app.config.get("SECRET_KEY")
+            or flask_app.config["SECRET_KEY"] in weak_secrets
+            or not flask_app.config.get("JWT_SECRET_KEY")
+            or flask_app.config["JWT_SECRET_KEY"] in weak_secrets
+        ):
+            raise RuntimeError(
+                "SECRET_KEY and JWT_SECRET_KEY must be strong environment-specific values"
+            )
+
+    @flask_app.errorhandler(RateLimitExceeded)
+    def rate_limit_handler(exc):
+        return jsonify({
+            "success": False,
+            "error": {
+                "code": "RATE_LIMITED",
+                "message": "Too many requests.",
+            },
+        }), 429
+
     register_flask_error_handlers(flask_app)
 
     api.add_error_handler(ApiError, connexion_error_handler)
@@ -82,6 +110,7 @@ def create_app(test_config=None):
     db.init_app(flask_app)
     migrate.init_app(flask_app, db, directory=str(PROJECT_ROOT / "alembic"))
     jwt.init_app(flask_app)
+    limiter.init_app(flask_app)
 
     flask_app.extensions["saved_voucher_service"] = (
         SavedVoucherService()
