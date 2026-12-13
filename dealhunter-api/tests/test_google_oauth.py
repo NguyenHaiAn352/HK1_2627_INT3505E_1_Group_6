@@ -8,10 +8,15 @@ from api.factory import create_app
 class _GoogleOAuthService:
     @staticmethod
     def create_authorization_url(_redirect_uri):
-        return "https://accounts.google.com/o/oauth2/auth", "test-state", "test-nonce"
+        return (
+            "https://accounts.google.com/o/oauth2/auth",
+            "test-state",
+            "test-nonce",
+            "test-code-verifier",
+        )
 
     @staticmethod
-    def exchange_and_verify(code, nonce):
+    def exchange_and_verify(code, nonce, code_verifier=None):
         if code != "test-code" or nonce != "test-nonce":
             raise ValueError("invalid nonce")
         return {
@@ -40,6 +45,21 @@ class _SuccessfulAuthService:
             "expires_in": 900,
             "refresh_expires_in": 2592000,
         }
+
+
+class _FailedExchangeOAuthService:
+    @staticmethod
+    def create_authorization_url(_redirect_uri):
+        return (
+            "https://accounts.google.com/o/oauth2/auth",
+            "test-state",
+            "test-nonce",
+            "test-code-verifier",
+        )
+
+    @staticmethod
+    def exchange_and_verify(code, nonce, code_verifier=None):
+        raise ValueError("authorization code exchange failed")
 
 
 class GoogleOAuthRouteTests(unittest.TestCase):
@@ -75,12 +95,36 @@ class GoogleOAuthRouteTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 400)
 
+    def test_google_callback_accepts_google_extra_query_parameters(self):
+        response = self.client.get(
+            "/api/v1/auth/google/callback"
+            "?code=test-code&state=wrong-state"
+            "&iss=https%3A%2F%2Faccounts.google.com"
+            "&scope=email+profile+openid"
+            "&authuser=0&hd=vnu.edu.vn&prompt=consent"
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertNotEqual(response.status_code, 422)
+
     def test_redirect_outside_allowlist_is_rejected(self):
         response = self.client.get(
             "/api/v1/auth/google?redirect_uri=https://attacker.example/callback"
         )
 
         self.assertEqual(response.status_code, 400)
+
+    def test_failed_authorization_code_exchange_has_specific_error(self):
+        self.api.app.extensions["google_oauth_service"] = _FailedExchangeOAuthService()
+        self.client.get("/api/v1/auth/google", follow_redirects=False)
+        response = self.client.get(
+            "/api/v1/auth/google/callback"
+            "?code=fake-code&state=test-state",
+            follow_redirects=False,
+        )
+
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.json()["code"], "INVALID_OAUTH_CODE")
 
     def test_successful_google_callback_creates_one_time_ticket(self):
         self.api.app.extensions["auth_service"] = _SuccessfulAuthService()

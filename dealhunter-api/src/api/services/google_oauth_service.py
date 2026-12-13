@@ -1,6 +1,9 @@
 import secrets
+import logging
 
 from flask import current_app
+
+LOGGER = logging.getLogger(__name__)
 
 
 class GoogleOAuthService:
@@ -23,16 +26,16 @@ class GoogleOAuthService:
         nonce = secrets.token_urlsafe(32)
         authorization_url, _ = flow.authorization_url(
             access_type="online",
-            include_granted_scopes="true",
             prompt="select_account",
             state=state,
             nonce=nonce,
         )
-        return authorization_url, state, nonce
+        return authorization_url, state, nonce, flow.code_verifier
 
-    def exchange_and_verify(self, code, nonce):
+    def exchange_and_verify(self, code, nonce, code_verifier=None):
         from google_auth_oauthlib.flow import Flow
         from google.oauth2 import id_token
+        from google.auth.transport.requests import Request
 
         flow = Flow.from_client_config(
             {
@@ -46,11 +49,18 @@ class GoogleOAuthService:
             scopes=current_app.config["GOOGLE_SCOPES"],
             redirect_uri=current_app.config["GOOGLE_REDIRECT_URI"],
         )
-        flow.fetch_token(code=code)
+        if code_verifier:
+            flow.code_verifier = code_verifier
+        flow.oauth2session.scope = None
+        try:
+            flow.fetch_token(code=code)
+        except Exception as exc:
+            LOGGER.warning("Google authorization-code exchange failed: %s", exc)
+            raise ValueError("authorization code exchange failed") from exc
         credentials = flow.credentials
         claims = id_token.verify_oauth2_token(
             credentials.id_token,
-            None,
+            Request(),
             audience=current_app.config["GOOGLE_CLIENT_ID"],
         )
         if claims.get("iss") not in ("accounts.google.com", "https://accounts.google.com"):

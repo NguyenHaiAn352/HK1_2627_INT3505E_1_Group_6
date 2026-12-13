@@ -9,12 +9,14 @@ owns password hashing, persistence, refresh-token rotation and revocation.
 from flask import current_app, has_app_context, redirect, request, session
 from flask_jwt_extended import decode_token
 import hmac
+import logging
 
 from api.controllers.common import ok, public_user, require_principal, service, service_unavailable
 from api.exceptions import ApiError, ErrorCode
 
 
 _security_flask_app = None
+LOGGER = logging.getLogger(__name__)
 
 
 def configure_security_app(flask_app):
@@ -92,43 +94,64 @@ def google_login():
             raise ApiError(ErrorCode.BAD_REQUEST, "Redirect OAuth không nằm trong allowlist.")
     else:
         redirect_uri = allowlist[0] if allowlist else "/api/v1/users/me"
-    authorization_url, state, nonce = google.create_authorization_url(
+    authorization_url, state, nonce, code_verifier = google.create_authorization_url(
         current_app.config["GOOGLE_REDIRECT_URI"]
     )
     session["google_oauth_state"] = state
     session["google_oauth_nonce"] = nonce
+    session["google_oauth_code_verifier"] = code_verifier
     session["google_oauth_redirect_uri"] = redirect_uri
     return redirect(authorization_url, code=302)
 
 
 def google_callback(code=None, state=None, error=None):
+    expected_state = session.get("google_oauth_state")
+    nonce = session.get("google_oauth_nonce")
+    code_verifier = session.get("google_oauth_code_verifier")
+    success_redirect = session.get("google_oauth_redirect_uri")
     if error:
+        session.pop("google_oauth_state", None)
+        session.pop("google_oauth_nonce", None)
+        session.pop("google_oauth_code_verifier", None)
+        session.pop("google_oauth_redirect_uri", None)
         raise ApiError(ErrorCode.INVALID_OAUTH_TOKEN, "Google OAuth đã từ chối authorization.")
-    expected_state = session.pop("google_oauth_state", None)
-    nonce = session.pop("google_oauth_nonce", None)
-    success_redirect = session.pop("google_oauth_redirect_uri", None)
     if (
         not state
         or not expected_state
         or not hmac.compare_digest(str(state), str(expected_state))
         or not nonce
+        or not code_verifier
         or not code
     ):
         raise ApiError(ErrorCode.INVALID_OAUTH_STATE)
+    session.pop("google_oauth_state", None)
+    session.pop("google_oauth_nonce", None)
+    session.pop("google_oauth_code_verifier", None)
+    session.pop("google_oauth_redirect_uri", None)
 
     oauth = service("google_oauth_service")
     if oauth is None:
         service_unavailable("google_oauth_service")
     try:
-        profile = oauth.exchange_and_verify(code=code, nonce=nonce)
+        profile = oauth.exchange_and_verify(
+            code=code,
+            nonce=nonce,
+            code_verifier=code_verifier,
+        )
     except ValueError as exc:
         message = str(exc)
+        if "authorization code exchange failed" in message:
+            raise ApiError(
+                ErrorCode.INVALID_OAUTH_CODE,
+                "Authorization code Google không hợp lệ, đã dùng hoặc đã hết hạn.",
+            ) from exc
         if "nonce" in message:
             raise ApiError(ErrorCode.INVALID_OAUTH_TOKEN, "Nonce Google không hợp lệ.") from exc
         if "email is not verified" in message:
             raise ApiError(ErrorCode.OAUTH_EMAIL_NOT_VERIFIED) from exc
         raise ApiError(ErrorCode.INVALID_OAUTH_TOKEN) from exc
     except Exception as exc:
+        LOGGER.warning("Google OAuth verification failed: %s", exc)
         raise ApiError(ErrorCode.INVALID_OAUTH_TOKEN) from exc
 
     auth = _auth_service()

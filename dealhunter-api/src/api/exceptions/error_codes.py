@@ -20,6 +20,7 @@ class ErrorCode(str, Enum):
     INVALID_GMAIL = "INVALID_GMAIL"
     INVALID_OAUTH_STATE = "INVALID_OAUTH_STATE"
     INVALID_OAUTH_TOKEN = "INVALID_OAUTH_TOKEN"
+    INVALID_OAUTH_CODE = "INVALID_OAUTH_CODE"
     OAUTH_EMAIL_NOT_VERIFIED = "OAUTH_EMAIL_NOT_VERIFIED"
     OAUTH_ACCOUNT_CONFLICT = "OAUTH_ACCOUNT_CONFLICT"
     INVALID_LOGIN_TICKET = "INVALID_LOGIN_TICKET"
@@ -59,6 +60,7 @@ ERROR_CATALOG = {
     ErrorCode.INVALID_GMAIL: ErrorDefinition(422, "Unprocessable Content", "Email không hợp lệ."),
     ErrorCode.INVALID_OAUTH_STATE: ErrorDefinition(400, "Bad Request", "OAuth state không hợp lệ hoặc đã hết hạn."),
     ErrorCode.INVALID_OAUTH_TOKEN: ErrorDefinition(401, "Unauthorized", "Google ID token không hợp lệ."),
+    ErrorCode.INVALID_OAUTH_CODE: ErrorDefinition(401, "Unauthorized", "Authorization code không hợp lệ, đã dùng hoặc đã hết hạn."),
     ErrorCode.OAUTH_EMAIL_NOT_VERIFIED: ErrorDefinition(422, "Unprocessable Content", "Email Google chưa được xác minh."),
     ErrorCode.OAUTH_ACCOUNT_CONFLICT: ErrorDefinition(409, "Conflict", "Email đã thuộc tài khoản khác."),
     ErrorCode.INVALID_LOGIN_TICKET: ErrorDefinition(401, "Unauthorized", "Login ticket không hợp lệ, đã dùng hoặc đã hết hạn."),

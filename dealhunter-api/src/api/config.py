@@ -27,6 +27,10 @@ class Config:
 
     SQLALCHEMY_DATABASE_URI = os.getenv("DATABASE_URL")
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        "pool_pre_ping": True,
+        "pool_recycle": int(os.getenv("DATABASE_POOL_RECYCLE", "300")),
+    }
 
     AUTO_CREATE_DB = (
         os.getenv("AUTO_CREATE_DB", "false").lower() == "true"

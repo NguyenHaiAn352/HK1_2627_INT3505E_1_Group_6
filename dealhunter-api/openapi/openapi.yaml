@@ -1065,9 +1065,29 @@ paths:
           schema: {type: string}
         - name: state
           in: query
-          required: true
+          required: false
           schema: {type: string}
         - name: error
+          in: query
+          required: false
+          schema: {type: string}
+        - name: iss
+          in: query
+          required: false
+          schema: {type: string}
+        - name: scope
+          in: query
+          required: false
+          schema: {type: string}
+        - name: authuser
+          in: query
+          required: false
+          schema: {type: integer}
+        - name: hd
+          in: query
+          required: false
+          schema: {type: string}
+        - name: prompt
           in: query
           required: false
           schema: {type: string}
@@ -1832,6 +1852,7 @@ components:
           - INVALID_GMAIL
           - INVALID_OAUTH_STATE
           - INVALID_OAUTH_TOKEN
+          - INVALID_OAUTH_CODE
           - OAUTH_EMAIL_NOT_VERIFIED
           - OAUTH_ACCOUNT_CONFLICT
           - INVALID_LOGIN_TICKET
