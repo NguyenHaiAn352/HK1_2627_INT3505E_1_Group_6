@@ -965,6 +965,74 @@ paths:
         '422': {$ref: '#/components/responses/UnprocessableContent'}
         '500': {$ref: '#/components/responses/InternalServerError'}
 
+  /auth/google:
+    get:
+      tags: [Auth]
+      operationId: api.controllers.auth.google_login
+      summary: Bắt đầu Google OAuth 2.0
+      parameters:
+        - name: redirect_uri
+          in: query
+          required: false
+          schema: {type: string, format: uri}
+          description: Destinations nằm trong GOOGLE_EXTENSION_REDIRECT_ALLOWLIST.
+      responses:
+        '302':
+          description: Redirect đến Google consent screen.
+          content:
+            text/html: {}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
+
+  /auth/google/callback:
+    get:
+      tags: [Auth]
+      operationId: api.controllers.auth.google_callback
+      summary: Nhận callback Google OAuth
+      parameters:
+        - name: code
+          in: query
+          required: false
+          schema: {type: string}
+        - name: state
+          in: query
+          required: true
+          schema: {type: string}
+        - name: error
+          in: query
+          required: false
+          schema: {type: string}
+      responses:
+        '302':
+          description: Redirect về destination allowlist với một login ticket duy nhất.
+          content:
+            text/html: {}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '409': {$ref: '#/components/responses/EmailAlreadyRegistered'}
+        '422': {$ref: '#/components/responses/UnprocessableContent'}
+
+  /auth/google/ticket-exchange:
+    post:
+      tags: [Auth]
+      operationId: api.controllers.auth.exchange_google_login_ticket
+      summary: Đổi login ticket một lần lấy JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ticket]
+              additionalProperties: false
+              properties:
+                ticket: {type: string, minLength: 32, writeOnly: true}
+      responses:
+        '200': {$ref: '#/components/responses/TokenPair'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '422': {$ref: '#/components/responses/UnprocessableContent'}
+
   /auth/login:
     post:
       tags: [Auth]
@@ -1554,6 +1622,11 @@ components:
           - INVALID_ACCESS_TOKEN
           - INVALID_REFRESH_TOKEN
           - INVALID_GMAIL
+          - INVALID_OAUTH_STATE
+          - INVALID_OAUTH_TOKEN
+          - OAUTH_EMAIL_NOT_VERIFIED
+          - OAUTH_ACCOUNT_CONFLICT
+          - INVALID_LOGIN_TICKET
           - FORBIDDEN
           - NOT_FOUND
           - EMAIL_ALREADY_REGISTERED

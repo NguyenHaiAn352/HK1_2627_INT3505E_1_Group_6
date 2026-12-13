@@ -6,8 +6,9 @@ Configure ``app.extensions['auth_service']`` with an adapter implementing:
 owns password hashing, persistence, refresh-token rotation and revocation.
 """
 
-from flask import current_app, has_app_context
+from flask import current_app, has_app_context, redirect, request, session
 from flask_jwt_extended import decode_token
+import hmac
 
 from api.controllers.common import ok, public_user, require_principal, service, service_unavailable
 from api.exceptions import ApiError, ErrorCode
@@ -74,6 +75,79 @@ def logout(body, user=None, token_info=None):
         service_unavailable("auth_service")
     auth.logout(user_id=principal["id"], refresh_token=body["refresh_token"])
     return "", 204
+
+
+def google_login():
+    auth = _auth_service()
+    google = getattr(auth, "google_oauth", None)
+    if google is None:
+        oauth = service("google_oauth_service")
+        if oauth is None:
+            service_unavailable("google_oauth_service")
+        google = oauth
+    redirect_uri = request.args.get("redirect_uri")
+    allowlist = current_app.config.get("GOOGLE_EXTENSION_REDIRECT_ALLOWLIST", [])
+    if redirect_uri:
+        if redirect_uri not in allowlist:
+            raise ApiError(ErrorCode.BAD_REQUEST, "Redirect OAuth không nằm trong allowlist.")
+    else:
+        redirect_uri = allowlist[0] if allowlist else "/api/v1/users/me"
+    authorization_url, state, nonce = google.create_authorization_url(
+        current_app.config["GOOGLE_REDIRECT_URI"]
+    )
+    session["google_oauth_state"] = state
+    session["google_oauth_nonce"] = nonce
+    session["google_oauth_redirect_uri"] = redirect_uri
+    return redirect(authorization_url, code=302)
+
+
+def google_callback(code=None, state=None, error=None):
+    if error:
+        raise ApiError(ErrorCode.INVALID_OAUTH_TOKEN, "Google OAuth đã từ chối authorization.")
+    expected_state = session.pop("google_oauth_state", None)
+    nonce = session.pop("google_oauth_nonce", None)
+    success_redirect = session.pop("google_oauth_redirect_uri", None)
+    if (
+        not state
+        or not expected_state
+        or not hmac.compare_digest(str(state), str(expected_state))
+        or not nonce
+        or not code
+    ):
+        raise ApiError(ErrorCode.INVALID_OAUTH_STATE)
+
+    oauth = service("google_oauth_service")
+    if oauth is None:
+        service_unavailable("google_oauth_service")
+    try:
+        profile = oauth.exchange_and_verify(code=code, nonce=nonce)
+    except ValueError as exc:
+        message = str(exc)
+        if "nonce" in message:
+            raise ApiError(ErrorCode.INVALID_OAUTH_TOKEN, "Nonce Google không hợp lệ.") from exc
+        if "email is not verified" in message:
+            raise ApiError(ErrorCode.OAUTH_EMAIL_NOT_VERIFIED) from exc
+        raise ApiError(ErrorCode.INVALID_OAUTH_TOKEN) from exc
+    except Exception as exc:
+        raise ApiError(ErrorCode.INVALID_OAUTH_TOKEN) from exc
+
+    auth = _auth_service()
+    user = auth.google_login(profile, issue_tokens=False)
+    ticket = auth.create_login_ticket(str(user.id))
+
+    allowlist = current_app.config.get("GOOGLE_EXTENSION_REDIRECT_ALLOWLIST", [])
+    if success_redirect not in allowlist and success_redirect != "/api/v1/users/me":
+        raise ApiError(ErrorCode.BAD_REQUEST, "Redirect OAuth không nằm trong allowlist.")
+    separator = "&" if "?" in success_redirect else "?"
+    return redirect(f"{success_redirect}{separator}ticket={ticket}", code=302)
+
+
+def exchange_google_login_ticket(body):
+    auth = _auth_service()
+    if auth is None or not callable(getattr(auth, "exchange_login_ticket", None)):
+        service_unavailable("auth_service")
+    pair = auth.exchange_login_ticket(body["ticket"])
+    return ok(_token_pair(pair))
 
 
 def validate_bearer_token(token, required_scopes=None, request=None):
