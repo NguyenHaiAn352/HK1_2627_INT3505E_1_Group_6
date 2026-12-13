@@ -137,8 +137,12 @@ def create_app(test_config=None):
     if not flask_app.config.get("TESTING"):
         import threading
 
+        def warm_up_recommender():
+            with flask_app.app_context():
+                recommender.warm_up()
+
         threading.Thread(
-            target=recommender.warm_up,
+            target=warm_up_recommender,
             name="voucher-recommender-warmup",
             daemon=True,
         ).start()
