@@ -15,6 +15,8 @@ python-dotenv
 argon2-cffi>=23,<26
 connexion[flask,uvicorn]>=3.3,<4
 requests>=2.31,<3.0
+google-auth>=2.40,<3.0
+google-auth-oauthlib>=1.2,<2.0
 numpy>=1.26,<3.0
 scipy>=1.11,<2.0
 scikit-learn>=1.5,<2.0

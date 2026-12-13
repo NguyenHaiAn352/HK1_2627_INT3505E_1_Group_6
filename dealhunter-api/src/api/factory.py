@@ -19,6 +19,7 @@ from api.extensions import db, jwt, migrate
 from api.services.saved_voucher_services import SavedVoucherService
 from api.services.notification_services import NotificationService
 from api.services.auth_service import AuthService
+from api.services.google_oauth_service import GoogleOAuthService
 from api.services.catalog_service import CatalogService
 from api.services.collection_service import CollectionService
 from api.services.interaction_service import InteractionService
@@ -89,6 +90,7 @@ def create_app(test_config=None):
         NotificationService()
     )
     flask_app.extensions["auth_service"] = AuthService()
+    flask_app.extensions["google_oauth_service"] = GoogleOAuthService()
     flask_app.extensions["catalog_service"] = CatalogService()
     flask_app.extensions["voucher_service"] = VoucherService()
     flask_app.extensions["preference_service"] = PreferenceService()
