@@ -4,6 +4,7 @@ from pathlib import Path
 import connexion
 from connexion.datastructures import MediaTypeDict
 from connexion.exceptions import ProblemException
+from connexion.options import SwaggerUIOptions
 from connexion.validators import VALIDATOR_MAP
 from dotenv import load_dotenv
 from connexion.middleware import MiddlewarePosition
@@ -120,6 +121,11 @@ def create_app(test_config=None):
         pythonic_params=True,
         resolver_error=501,
         validator_map={"body": body_validators},
+        swagger_ui_options=SwaggerUIOptions(
+            swagger_ui=True,
+            swagger_ui_path="/ui",
+            spec_path="/openapi.json",
+        ),
     )
 
     if flask_app.config.get("AUTO_CREATE_DB"):
