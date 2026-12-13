@@ -2,8 +2,10 @@
 
 from api.controllers.common import invoke_service, ok, require_admin, success_envelope
 from api.exceptions import ApiError, ErrorCode
+from api.extensions import limiter
 
 
+@limiter.limit("30 per minute")
 def list_vouchers(
     platform_id=None,
     status="ACTIVE",
@@ -44,6 +46,7 @@ def list_vouchers(
     )
 
 
+@limiter.limit("30 per minute")
 def get_voucher(voucher_id):
     voucher = invoke_service(
         "voucher_service", "get_voucher", voucher_id=voucher_id

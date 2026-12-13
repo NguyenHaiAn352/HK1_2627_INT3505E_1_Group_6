@@ -1,6 +1,7 @@
 """SQLAlchemy models for the DealHunter database."""
 
 from api.models.collection_run import CollectionRun
+from api.models.access_token_denylist import AccessTokenDenylist
 from api.models.notification import Notification
 from api.models.oauth_login_ticket import OAuthLoginTicket
 from api.models.platform import Platform
@@ -14,6 +15,7 @@ from api.models.voucher import Voucher
 
 __all__ = [
     "CollectionRun",
+    "AccessTokenDenylist",
     "Notification",
     "OAuthLoginTicket",
     "Platform",

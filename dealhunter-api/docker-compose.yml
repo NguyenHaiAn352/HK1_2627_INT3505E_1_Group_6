@@ -7,8 +7,11 @@ services:
       - "${WEB_PORT:-8000}:8000"
     environment:
       DATABASE_URL: postgresql+psycopg2://dealhunter@postgres:5432/dealhunter
-      SECRET_KEY: ${SECRET_KEY:-dealhunter-secret-key}
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dealhunter-jwt-secret}
+      SECRET_KEY: ${SECRET_KEY:?Set a strong SECRET_KEY in the environment}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set a strong JWT_SECRET_KEY in the environment}
+      RATELIMIT_STORAGE_URI: redis://redis:6379/2
+      AUTH_RATE_LIMIT: ${AUTH_RATE_LIMIT:-10 per minute}
+      VOUCHER_RATE_LIMIT: ${VOUCHER_RATE_LIMIT:-30 per minute}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:8000/api/v1/auth/google/callback}
@@ -75,8 +78,8 @@ services:
       ]
     environment:
       DATABASE_URL: postgresql+psycopg2://dealhunter@postgres:5432/dealhunter
-      SECRET_KEY: ${SECRET_KEY:-dealhunter-secret-key}
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dealhunter-jwt-secret}
+      SECRET_KEY: ${SECRET_KEY:?Set a strong SECRET_KEY in the environment}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set a strong JWT_SECRET_KEY in the environment}
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/1
       AUTO_CREATE_DB: "false"

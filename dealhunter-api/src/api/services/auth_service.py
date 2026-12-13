@@ -20,6 +20,7 @@ from api.repositories.oauth_login_ticket_repository import OAuthLoginTicketRepos
 from api.repositories.refresh_token_repository import RefreshTokenRepository
 from api.repositories.user_identity_repository import UserIdentityRepository
 from api.repositories.user_repository import UserReadRepository
+from api.repositories.access_token_denylist_repository import AccessTokenDenylistRepository
 from api.services.saved_voucher_services import parse_uuid
 
 _password_hasher = PasswordHasher()
@@ -45,11 +46,12 @@ def _user_data(user):
 
 
 class AuthService:
-    def __init__(self, users=None, tokens=None, identities=None, tickets=None, unit_of_work=transaction):
+    def __init__(self, users=None, tokens=None, identities=None, tickets=None, denylist=None, unit_of_work=transaction):
         self.users = users or UserReadRepository()
         self.tokens = tokens or RefreshTokenRepository()
         self.identities = identities or UserIdentityRepository()
         self.tickets = tickets or OAuthLoginTicketRepository()
+        self.denylist = denylist or AccessTokenDenylistRepository()
         self.unit_of_work = unit_of_work
 
     @staticmethod
@@ -170,7 +172,7 @@ class AuthService:
             raise ApiError(ErrorCode.INVALID_REFRESH_TOKEN)
         return pair
 
-    def logout(self, user_id, refresh_token):
+    def logout(self, user_id, refresh_token, access_jti=None, access_exp=None):
         user_id = parse_uuid(user_id, ErrorCode.INVALID_ACCESS_TOKEN)
         token_hash = self._hash_refresh(refresh_token)
         with self.unit_of_work():
@@ -178,6 +180,12 @@ class AuthService:
             if token is None or token.revoked_at is not None:
                 raise ApiError(ErrorCode.REFRESH_TOKEN_NOT_FOUND)
             token.revoked_at = _utcnow()
+            if access_jti and access_exp:
+                expires_at = datetime.fromtimestamp(int(access_exp), tz=timezone.utc)
+                self.denylist.add(user_id, access_jti, expires_at)
+
+    def is_access_token_revoked(self, jti):
+        return self.denylist.contains(jti)
 
     def current_user_for_access_token(self, subject):
         user_id = parse_uuid(subject, ErrorCode.INVALID_ACCESS_TOKEN)

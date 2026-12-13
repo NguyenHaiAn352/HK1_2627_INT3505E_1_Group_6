@@ -13,6 +13,7 @@ import logging
 
 from api.controllers.common import ok, public_user, require_principal, service, service_unavailable
 from api.exceptions import ApiError, ErrorCode
+from api.extensions import limiter
 
 
 _security_flask_app = None
@@ -36,6 +37,7 @@ def _token_pair(value):
     return {key: value[key] for key in required}
 
 
+@limiter.limit("10 per minute")
 def register(body):
     auth = _auth_service()
     if auth is None or not callable(getattr(auth, "register", None)):
@@ -52,6 +54,7 @@ def register(body):
     return ok(profile, 201, {"Location": "/api/v1/users/me"})
 
 
+@limiter.limit("10 per minute")
 def login(body):
     auth = _auth_service()
     if auth is None or not callable(getattr(auth, "login", None)):
@@ -60,6 +63,7 @@ def login(body):
     return ok(_token_pair(pair))
 
 
+@limiter.limit("10 per minute")
 def refresh_tokens(body):
     auth = _auth_service()
     if auth is None or not callable(getattr(auth, "refresh", None)):
@@ -75,10 +79,16 @@ def logout(body, user=None, token_info=None):
     auth = _auth_service()
     if auth is None or not callable(getattr(auth, "logout", None)):
         service_unavailable("auth_service")
-    auth.logout(user_id=principal["id"], refresh_token=body["refresh_token"])
+    auth.logout(
+        user_id=principal["id"],
+        refresh_token=body["refresh_token"],
+        access_jti=token_info.get("jti") if isinstance(token_info, dict) else None,
+        access_exp=token_info.get("exp") if isinstance(token_info, dict) else None,
+    )
     return "", 204
 
 
+@limiter.limit("10 per minute")
 def google_login():
     auth = _auth_service()
     google = getattr(auth, "google_oauth", None)
@@ -104,6 +114,7 @@ def google_login():
     return redirect(authorization_url, code=302)
 
 
+@limiter.limit("10 per minute")
 def google_callback(code=None, state=None, error=None):
     expected_state = session.get("google_oauth_state")
     nonce = session.get("google_oauth_nonce")
@@ -165,6 +176,7 @@ def google_callback(code=None, state=None, error=None):
     return redirect(f"{success_redirect}{separator}ticket={ticket}", code=302)
 
 
+@limiter.limit("10 per minute")
 def exchange_google_login_ticket(body):
     auth = _auth_service()
     if auth is None or not callable(getattr(auth, "exchange_login_ticket", None)):
@@ -201,6 +213,10 @@ def _decode_bearer_token(token):
     except ApiError:
         return {"active": False}
     if account is None:
+        return {"active": False}
+    jti = claims.get("jti")
+    is_revoked = getattr(auth, "is_access_token_revoked", None)
+    if callable(is_revoked) and is_revoked(jti):
         return {"active": False}
     return {
         "active": True,

@@ -21,6 +21,14 @@ class Config:
         minutes=int(os.getenv("ACCESS_TOKEN_MINUTES", "15"))
     )
 
+    RATELIMIT_STORAGE_URI = os.getenv(
+        "RATELIMIT_STORAGE_URI",
+        os.getenv("REDIS_URL", "memory://"),
+    )
+    RATELIMIT_HEADERS_ENABLED = True
+    AUTH_RATE_LIMIT = os.getenv("AUTH_RATE_LIMIT", "10 per minute")
+    VOUCHER_RATE_LIMIT = os.getenv("VOUCHER_RATE_LIMIT", "30 per minute")
+
     REFRESH_TOKEN_DAYS = int(
         os.getenv("REFRESH_TOKEN_DAYS", "30")
     )
