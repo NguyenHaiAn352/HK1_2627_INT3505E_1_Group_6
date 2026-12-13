@@ -39,6 +39,9 @@ import api.models
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 OPENAPI_FILE = PROJECT_ROOT / "openapi" / "openapi.yaml"
+OPENAPI_V2_FILE = (
+    PROJECT_ROOT / "openapi" / "openapi_v2.yaml"
+)
 
 SOURCE_ROOT = PROJECT_ROOT / "src"
 
@@ -157,6 +160,20 @@ def create_app(test_config=None):
 
     api.add_api(
         str(OPENAPI_FILE),
+        validate_responses=True,
+        strict_validation=True,
+        pythonic_params=True,
+        resolver_error=501,
+        validator_map={"body": body_validators},
+        swagger_ui_options=SwaggerUIOptions(
+            swagger_ui=True,
+            swagger_ui_path="/ui",
+            spec_path="/openapi.json",
+        ),
+    )
+
+    api.add_api(
+        str(OPENAPI_V2_FILE),
         validate_responses=True,
         strict_validation=True,
         pythonic_params=True,

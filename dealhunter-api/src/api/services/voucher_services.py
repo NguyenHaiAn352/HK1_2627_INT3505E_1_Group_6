@@ -8,6 +8,7 @@ from api.database.connection import transaction
 from api.exceptions import ApiError, ErrorCode
 from api.repositories.voucher_repository import VoucherReadRepository
 from api.services.saved_voucher_services import parse_uuid
+from api.pagination import encode_cursor, decode_cursor
 
 _PATCH_FIELDS = {
     "code", "title", "description", "category_name", "discount_type",
@@ -137,6 +138,114 @@ class VoucherService:
             "page": page,
             "page_size": page_size,
             "total": total,
+        }
+
+    def list_vouchers_cursor(
+        self,
+        platform_id=None,
+        status="ACTIVE",
+        discount_type=None,
+        keyword=None,
+        min_discount=None,
+        max_min_order=None,
+        cursor=None,
+        limit=20,
+    ):
+        """List vouchers using cursor-based pagination."""
+
+        if platform_id:
+            platform_id = parse_uuid(platform_id)
+
+        if status not in {
+            "ACTIVE", "EXPIRED", "INACTIVE", "ALL"
+        }:
+            raise ApiError(
+                ErrorCode.BAD_REQUEST,
+                "Invalid voucher status filter.",
+            )
+
+        if discount_type and discount_type not in {
+            "FIXED_AMOUNT",
+            "PERCENTAGE",
+            "FREE_SHIPPING",
+        }:
+            raise ApiError(
+                ErrorCode.BAD_REQUEST,
+                "Invalid discount_type filter.",
+            )
+
+        min_discount = _parse_nonnegative_decimal(
+            min_discount, "min_discount"
+        )
+
+        max_min_order = _parse_nonnegative_decimal(
+            max_min_order, "max_min_order"
+        )
+
+        keyword = keyword.strip() if keyword else None
+
+        limit = int(limit)
+
+        if not 1 <= limit <= 100:
+            raise ApiError(
+                ErrorCode.BAD_REQUEST,
+                "Limit must be between 1 and 100.",
+            )
+
+        filters = {
+            "platform_id": (
+                str(platform_id) if platform_id else None
+            ),
+            "status": status,
+            "discount_type": discount_type,
+            "keyword": keyword,
+            "min_discount": (
+                format(min_discount.normalize(), "f")
+                if min_discount is not None else None
+            ),
+            "max_min_order": (
+                format(max_min_order.normalize(), "f")
+                if max_min_order is not None else None
+            ),
+        }
+
+        cursor_position = (
+            decode_cursor(cursor, filters)
+            if cursor is not None else None
+        )
+
+        rows = self.repository.list_vouchers_cursor(
+            platform_id=platform_id,
+            status=status,
+            discount_type=discount_type,
+            keyword=keyword,
+            min_discount=min_discount,
+            max_min_order=max_min_order,
+            cursor=cursor_position,
+            limit=limit,
+        )
+
+        has_more = len(rows) > limit
+        rows = rows[:limit]
+
+        next_cursor = None
+
+        if has_more and rows:
+            last = rows[-1]
+
+            next_cursor = encode_cursor(
+                last.created_at,
+                last.id,
+                filters,
+            )
+
+        return {
+            "items": [
+                _voucher_data(row) for row in rows
+            ],
+            "limit": limit,
+            "has_more": has_more,
+            "next_cursor": next_cursor,
         }
 
     def get_voucher(self, voucher_id):
