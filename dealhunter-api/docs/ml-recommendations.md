@@ -1,12 +1,15 @@
 # Gợi ý voucher kết hợp học máy
 
 Mã ML nằm trong `src/api/ml/` vì gói ứng dụng của repository này là `api`,
-không phải `app`. SentenceTransformer với model
-`paraphrase-multilingual-MiniLM-L12-v2` là backend ngữ nghĩa mặc định khi đã
-cài PyTorch và `sentence-transformers`; nếu thiếu các dependency này, hệ thống
-tự chuyển sang TF-IDF. Ma trận embedding được lưu trong
-`src/api/ml/artifacts/voucher_embeddings.joblib`; model tải về được cache cục bộ.
-Index và ma trận TF-IDF được lưu trong bộ nhớ trong 60 giây.
+không phải `app`. Mặc định hệ thống sử dụng model **`intfloat/multilingual-e5-small`**
+(384 chiều, tối ưu cho tìm kiếm ngữ nghĩa bất đối xứng truy vấn ngắn → voucher dài)
+chạy qua **ONNX Runtime** (`backend="auto"` ưu tiên `onnx`, tự dự phòng sang
+`sentence-transformers` hoặc TF-IDF nếu thiếu dependency). Ma trận embedding được
+lưu trong `src/api/ml/artifacts/voucher_embeddings.joblib`; model tải về được cache
+cục bộ. Index (kèm TF-IDF hai kênh có dấu + không dấu) được giữ trong bộ nhớ 300 giây
+với cơ chế làm mới nền (stale-while-revalidate) và bộ nhớ đệm LRU cho truy vấn.
+Ranker sử dụng `HistGradientBoostingClassifier` lưu tại
+`src/api/ml/artifacts/voucher_ranker.joblib`.
 
 Truy vấn được chuẩn hóa các dạng viết tắt phổ biến và mở rộng theo nhóm sản
 phẩm/ngành hàng. Voucher có điểm ngữ nghĩa dưới `0.28` bị loại ở lượt tìm chính.
@@ -136,25 +139,20 @@ tiếp theo.
 Extension tự tạo mã phiên ẩn danh ở phía máy khách; không cần tài khoản hay
 thông tin đăng nhập để ghi nhận thao tác với voucher.
 
-## Backend TF-IDF dự phòng
+## Backend ngữ nghĩa & TF-IDF dự phòng
 
-Lệnh cài đặt dependencies trong phần trên đã bao gồm SentenceTransformer. Chạy
-bootstrap sẽ tải model nếu cần, tạo ma trận embedding và lưu cache trước khi
-huấn luyện ranker:
-
-```powershell
-$env:PYTHONPATH = "src"
-python -m api.ml.train_bootstrap
-```
-
-Nếu PyTorch hoặc SentenceTransformer không khả dụng, backend sẽ ghi cảnh báo và
-dùng TF-IDF. Có thể buộc sử dụng TF-IDF bằng cấu hình sau trước khi khởi động
-backend:
+Chế độ mặc định `DEALHUNTER_SEMANTIC_BACKEND=auto` ưu tiên chạy
+`intfloat/multilingual-e5-small` qua `onnxruntime` (không cần nạp PyTorch khi
+suy luận, độ trễ truy vấn ~7ms trên CPU). Có thể đổi model qua biến môi trường
+`DEALHUNTER_EMBEDDING_MODEL` (ví dụ `ibm-granite/granite-embedding-107m-multilingual`
+hoặc `paraphrase-multilingual-MiniLM-L12-v2`), hoặc ép backend qua:
 
 ```powershell
-$env:DEALHUNTER_SEMANTIC_BACKEND = "tfidf"
+$env:DEALHUNTER_SEMANTIC_BACKEND = "onnx"   # hoặc "sentence-transformers", "tfidf"
 ```
 
-Model được cache tại `%USERPROFILE%\.cache\dealhunter\sentence-transformers`
-theo mặc định; đặt `DEALHUNTER_TRANSFORMER_CACHE` để đổi thư mục. Lần đầu tải
-model và tạo ma trận embedding có thể lâu hơn các yêu cầu suy luận tiếp theo.
+Model ONNX được cache tại `%USERPROFILE%\.cache\dealhunter\onnx` (đổi bằng
+`DEALHUNTER_ONNX_CACHE`), còn SentenceTransformer cache tại
+`%USERPROFILE%\.cache\dealhunter\sentence-transformers` (đổi bằng
+`DEALHUNTER_TRANSFORMER_CACHE`). Lần đầu tải model và tạo ma trận embedding có
+thể lâu hơn các yêu cầu suy luận tiếp theo.
