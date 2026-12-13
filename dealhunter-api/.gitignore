@@ -6,6 +6,7 @@ openapi/package.json
 openapi/commponents
 openapi/paths
 *.pyc
+src/api/ml/artifacts/voucher_embeddings.joblib
 command.docx
 .vscode
 .coverage

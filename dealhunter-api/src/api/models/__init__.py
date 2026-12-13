@@ -8,6 +8,7 @@ from api.models.preference import UserPreference
 from api.models.refresh_token import RefreshToken
 from api.models.user import User
 from api.models.user_identity import UserIdentity
+from api.models.user_interaction import UserInteraction
 from api.models.user_voucher import UserSavedVoucher
 from api.models.voucher import Voucher
 
@@ -19,6 +20,7 @@ __all__ = [
     "RefreshToken",
     "User",
     "UserIdentity",
+    "UserInteraction",
     "UserPreference",
     "UserSavedVoucher",
     "Voucher",

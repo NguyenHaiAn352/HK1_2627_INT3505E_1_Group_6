@@ -5,6 +5,7 @@ import unittest
 from datetime import datetime, timezone
 from decimal import Decimal
 from unittest.mock import Mock, patch
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from modules.collectors.accesstrade_collector import AccesstradeAPICollector
 from modules.collectors.normalizer import VoucherNormalizer, parse_vnd_amount
@@ -100,6 +101,98 @@ class AccessTradePipelineTests(unittest.TestCase):
 
         self.assertEqual(normalized["discount_value"], Decimal("17000.00"))
         self.assertEqual(normalized["min_order_value"], Decimal("300000.00"))
+
+    def test_repairs_shopee_promotion_link_using_title_keyword(self) -> None:
+        promotion_url = "https://shopee.vn/search?promotionId=5865443&signature=abc"
+        affiliate_url = (
+            "https://go.isclix.com/deep_link/old-publisher?"
+            + urlencode({"url": promotion_url})
+        )
+
+        normalized = VoucherNormalizer().normalize(
+            {
+                "id": "shopee-promotion",
+                "merchant": "shopeevn",
+                "name": "[Haigo Case 🌈 ỐP IPHONE 🌻]-Giảm ngay ₫6.000",
+                "categories": [
+                    {"category_name_show": "Ốp lưng điện thoại"}
+                ],
+                "aff_link": affiliate_url,
+                "coupons": [],
+            }
+        )
+
+        outer_url = urlsplit(normalized["source_url"])
+        target_url = parse_qs(outer_url.query)["url"][0]
+        self.assertEqual(outer_url.path, "/deep_link/7119084086432360978")
+        self.assertEqual(urlsplit(target_url).netloc, "shopee.vn")
+        self.assertEqual(
+            parse_qs(urlsplit(target_url).query)["keyword"][0],
+            "Haigo Case ỐP IPHONE",
+        )
+
+    def test_shopee_promotion_link_uses_category_or_generic_fallback(self) -> None:
+        promotion_url = "https://shopee.vn/search?promotionId=5865443"
+        affiliate_url = (
+            "https://go.isclix.com/deep_link/old-publisher?"
+            + urlencode({"url": promotion_url})
+        )
+        normalizer = VoucherNormalizer()
+
+        category_voucher = normalizer.normalize(
+            {
+                "merchant": "shopeevn",
+                "name": "Voucher toàn ngành hàng",
+                "categories": [{"category_name_show": "Điện thoại"}],
+                "aff_link": affiliate_url,
+                "coupons": [],
+            }
+        )
+        generic_voucher = normalizer.normalize(
+            {
+                "merchant": "shopeevn",
+                "name": "Voucher toàn sàn",
+                "categories": [{"category_name_show": "Other"}],
+                "aff_link": affiliate_url,
+                "coupons": [],
+            }
+        )
+
+        category_target = parse_qs(
+            urlsplit(category_voucher["source_url"]).query
+        )["url"][0]
+        generic_target = parse_qs(
+            urlsplit(generic_voucher["source_url"]).query
+        )["url"][0]
+        self.assertEqual(
+            parse_qs(urlsplit(category_target).query)["keyword"][0],
+            "Điện thoại",
+        )
+        self.assertEqual(generic_target, "https://shopee.vn/m/ma-giam-gia")
+
+    def test_preserves_non_promotion_and_non_shopee_links(self) -> None:
+        ordinary_shopee_url = "https://go.isclix.com/deep_link/123?url=https%3A%2F%2Fshopee.vn%2Fsearch%3Fkeyword%3Dcase"
+        tiki_url = "https://go.isclix.com/deep_link/123?url=https%3A%2F%2Ftiki.vn%2Fdeal"
+
+        shopee_voucher = VoucherNormalizer().normalize(
+            {
+                "merchant": "shopeevn",
+                "name": "Voucher Shopee",
+                "aff_link": ordinary_shopee_url,
+                "coupons": [],
+            }
+        )
+        tiki_voucher = VoucherNormalizer().normalize(
+            {
+                "merchant": "tikivn",
+                "name": "Voucher Tiki",
+                "aff_link": tiki_url,
+                "coupons": [],
+            }
+        )
+
+        self.assertEqual(shopee_voucher["source_url"], ordinary_shopee_url)
+        self.assertEqual(tiki_voucher["source_url"], tiki_url)
 
     def test_empty_coupons_create_a_deal_without_a_code(self) -> None:
         flattened = AccesstradeAPICollector.flatten_offers(

@@ -6,6 +6,8 @@ from connexion.datastructures import MediaTypeDict
 from connexion.exceptions import ProblemException
 from connexion.validators import VALIDATOR_MAP
 from dotenv import load_dotenv
+from connexion.middleware import MiddlewarePosition
+from starlette.middleware.cors import CORSMiddleware
 
 from api.config import Config
 from api.exceptions import (
@@ -20,9 +22,13 @@ from api.services.auth_service import AuthService
 from api.services.google_oauth_service import GoogleOAuthService
 from api.services.catalog_service import CatalogService
 from api.services.collection_service import CollectionService
+from api.services.interaction_service import InteractionService
 from api.services.preference_service import PreferenceService
+from api.services.recommendation_service import RecommendationService
 from api.services.user_service import UserService
 from api.services.voucher_services import VoucherService
+from api.services.extension_match_service import ExtensionMatchService
+from api.ml.recommender import VoucherRecommender
 from api.request_validation import UnprocessableJSONRequestBodyValidator
 
 import api.models
@@ -46,6 +52,14 @@ def create_app(test_config=None):
         strict_validation=True,
         validate_responses=True,
         pythonic_params=True,
+    )
+    api.add_middleware(
+        CORSMiddleware,
+        position=MiddlewarePosition.BEFORE_EXCEPTION,
+        allow_origin_regex=r"^chrome-extension://[a-p]{32}$",
+        allow_methods=["POST"],
+        allow_headers=["content-type"],
+        max_age=600,
     )
 
     flask_app = api.app
@@ -82,6 +96,15 @@ def create_app(test_config=None):
     flask_app.extensions["preference_service"] = PreferenceService()
     flask_app.extensions["user_service"] = UserService()
     flask_app.extensions["collection_service"] = CollectionService()
+    recommender = VoucherRecommender()
+    flask_app.extensions["voucher_recommender"] = recommender
+    flask_app.extensions["recommendation_service"] = RecommendationService(
+        recommender
+    )
+    flask_app.extensions["extension_match_service"] = ExtensionMatchService(
+        recommender
+    )
+    flask_app.extensions["interaction_service"] = InteractionService()
 
     from api.controllers.auth import configure_security_app
 

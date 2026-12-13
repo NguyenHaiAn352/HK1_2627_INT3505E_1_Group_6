@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DealHunter</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main>
+      <header class="top">
+        <div>
+          <strong>DealHunter</strong>
+          <p>Voucher phù hợp với trang Shopee</p>
+        </div>
+        <button id="refresh" type="button" aria-label="Làm mới">↻</button>
+      </header>
+
+      <p id="status" role="status">Đang kiểm tra trang…</p>
+      <section id="page-info" class="page-info"></section>
+
+      <section class="voucher-section">
+        <h2>Dùng được ngay</h2>
+        <div id="eligible-list" class="voucher-list"></div>
+      </section>
+      <section class="voucher-section">
+        <h2>Mua thêm để áp dụng</h2>
+        <div id="buy-more-list" class="voucher-list"></div>
+      </section>
+      <section class="voucher-section">
+        <h2>Voucher phù hợp khác</h2>
+        <div id="other-list" class="voucher-list"></div>
+      </section>
+
+      <form id="backend-form">
+        <label for="backend-url">Backend API URL</label>
+        <div class="backend-row">
+          <input id="backend-url" type="url" required>
+          <button type="submit">Lưu</button>
+        </div>
+        <small>Mặc định: http://localhost:8000</small>
+      </form>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

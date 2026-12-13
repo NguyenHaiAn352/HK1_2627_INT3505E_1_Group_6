@@ -1,0 +1,140 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  width: 390px;
+  min-height: 260px;
+  margin: 0;
+  color: #202633;
+  background: #f7f8fa;
+  font: 13px/1.45 Arial, sans-serif;
+}
+
+main {
+  padding: 14px;
+}
+
+.top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.top strong {
+  color: #c84428;
+  font-size: 19px;
+}
+
+.top p,
+#status {
+  margin: 4px 0 10px;
+  color: #626b78;
+}
+
+button {
+  cursor: pointer;
+}
+
+#refresh {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 20px;
+}
+
+.page-info {
+  margin-bottom: 12px;
+  border-radius: 8px;
+  padding: 9px;
+  background: #fff;
+  color: #596270;
+  overflow-wrap: anywhere;
+}
+
+.voucher-section {
+  margin: 12px 0;
+}
+
+h2 {
+  margin: 0 0 7px;
+  font-size: 14px;
+}
+
+.voucher-list {
+  display: grid;
+  gap: 7px;
+}
+
+.voucher-card {
+  border: 1px solid #e8e8e8;
+  border-radius: 9px;
+  padding: 9px;
+  background: #fff;
+}
+
+.voucher-card strong {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.voucher-card p {
+  margin: 3px 0;
+  color: #626b78;
+}
+
+.voucher-card .saving {
+  color: #bd3b21;
+  font-weight: 700;
+}
+
+.voucher-card button,
+#backend-form button {
+  border: 0;
+  border-radius: 6px;
+  padding: 7px 10px;
+  background: #e95732;
+  color: #fff;
+  font-weight: 700;
+}
+
+.empty {
+  margin: 0;
+  color: #737b87;
+}
+
+#backend-form {
+  margin-top: 14px;
+  border-top: 1px solid #e3e5e8;
+  padding-top: 12px;
+}
+
+#backend-form label,
+#backend-form small {
+  display: block;
+}
+
+#backend-form label {
+  margin-bottom: 5px;
+  font-weight: 700;
+}
+
+#backend-form small {
+  margin-top: 4px;
+  color: #737b87;
+}
+
+.backend-row {
+  display: flex;
+  gap: 6px;
+}
+
+.backend-row input {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid #d5d9df;
+  border-radius: 6px;
+  padding: 7px;
+}
