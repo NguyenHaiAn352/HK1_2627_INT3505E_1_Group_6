@@ -52,6 +52,23 @@ class Voucher(db.Model):
             "platform_id",
             "expiry_date",
         ),
+        Index(
+            "ix_vouchers_status_created_at_id",
+            "status",
+            "created_at",
+            "id",
+        ),
+        Index(
+            "ix_vouchers_status_discount_type_value",
+            "status",
+            "discount_type",
+            "discount_value",
+        ),
+        Index(
+            "ix_vouchers_status_min_order",
+            "status",
+            "min_order_value",
+        ),
         Index("ix_vouchers_normalized_code", "normalized_code"),
     )
 

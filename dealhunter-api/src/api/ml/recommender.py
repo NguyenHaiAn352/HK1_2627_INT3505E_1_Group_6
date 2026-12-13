@@ -737,6 +737,7 @@ class VoucherRecommender:
     ) -> None:
         self.artifact_path = artifact_path
         self.embedding_cache_path = embedding_cache_path
+        self.tfidf_cache_path = embedding_cache_path.with_name("voucher_tfidf.joblib")
         self.index_ttl_seconds = index_ttl_seconds
         self.model_name = model_name or EMBEDDING_MODEL_NAME
         self.semantic_backend = (
@@ -848,42 +849,50 @@ class VoucherRecommender:
                     self._tfidf_cache_value
                 )
             else:
-                vectorizer: TfidfVectorizer | None = None
-                matrix = csr_matrix((0, 0), dtype=np.float64)
-                ascii_vectorizer: TfidfVectorizer | None = None
-                ascii_matrix: csr_matrix | None = None
-                if documents:
-                    vectorizer = TfidfVectorizer(
-                        ngram_range=(1, 3),
-                        min_df=1,
-                        max_features=100_000,
-                        sublinear_tf=True,
-                        token_pattern=r"(?u)\b\w\w+\b",
-                    )
-                    try:
-                        matrix = vectorizer.fit_transform(documents).tocsr()
-                    except ValueError as exc:
-                        if "empty vocabulary" not in str(exc):
-                            raise
-                        vectorizer = None
+                loaded_tfidf = self._load_tfidf_cache(fingerprint)
+                if loaded_tfidf is not None:
+                    vectorizer, matrix, ascii_vectorizer, ascii_matrix = loaded_tfidf
+                else:
+                    vectorizer: TfidfVectorizer | None = None
+                    matrix = csr_matrix((0, 0), dtype=np.float64)
+                    ascii_vectorizer: TfidfVectorizer | None = None
+                    ascii_matrix: csr_matrix | None = None
+                    if documents:
+                        vectorizer = TfidfVectorizer(
+                            ngram_range=(1, 3),
+                            min_df=1,
+                            max_features=100_000,
+                            sublinear_tf=True,
+                            token_pattern=r"(?u)\b\w\w+\b",
+                        )
+                        try:
+                            matrix = vectorizer.fit_transform(documents).tocsr()
+                        except ValueError as exc:
+                            if "empty vocabulary" not in str(exc):
+                                raise
+                            vectorizer = None
 
-                    ascii_documents = [_strip_accents(doc) for doc in documents]
-                    ascii_vectorizer = TfidfVectorizer(
-                        ngram_range=(1, 3),
-                        min_df=1,
-                        max_features=100_000,
-                        sublinear_tf=True,
-                        token_pattern=r"(?u)\b\w\w+\b",
-                    )
-                    try:
-                        ascii_matrix = ascii_vectorizer.fit_transform(
-                            ascii_documents
-                        ).tocsr()
-                    except ValueError as exc:
-                        if "empty vocabulary" not in str(exc):
-                            raise
-                        ascii_vectorizer = None
-                        ascii_matrix = None
+                        ascii_documents = [_strip_accents(doc) for doc in documents]
+                        ascii_vectorizer = TfidfVectorizer(
+                            ngram_range=(1, 3),
+                            min_df=1,
+                            max_features=100_000,
+                            sublinear_tf=True,
+                            token_pattern=r"(?u)\b\w\w+\b",
+                        )
+                        try:
+                            ascii_matrix = ascii_vectorizer.fit_transform(
+                                ascii_documents
+                            ).tocsr()
+                        except ValueError as exc:
+                            if "empty vocabulary" not in str(exc):
+                                raise
+                            ascii_vectorizer = None
+                            ascii_matrix = None
+                        self._save_tfidf_cache(
+                            fingerprint,
+                            (vectorizer, matrix, ascii_vectorizer, ascii_matrix),
+                        )
 
                 self._tfidf_cache_fingerprint = fingerprint
                 self._tfidf_cache_value = (
@@ -1027,6 +1036,52 @@ class VoucherRecommender:
             digest.update(document.encode("utf-8"))
             digest.update(b"\0")
         return digest.hexdigest()
+
+    def _load_tfidf_cache(
+        self,
+        fingerprint: str,
+    ) -> tuple[
+        TfidfVectorizer | None,
+        csr_matrix,
+        TfidfVectorizer | None,
+        csr_matrix | None,
+    ] | None:
+        try:
+            cached = joblib.load(self.tfidf_cache_path)
+        except FileNotFoundError:
+            return None
+        if not isinstance(cached, dict) or cached.get("fingerprint") != fingerprint:
+            return None
+        return (
+            cached.get("vectorizer"),
+            cached.get("matrix"),
+            cached.get("ascii_vectorizer"),
+            cached.get("ascii_matrix"),
+        )
+
+    def _save_tfidf_cache(
+        self,
+        fingerprint: str,
+        value: tuple[
+            TfidfVectorizer | None,
+            csr_matrix,
+            TfidfVectorizer | None,
+            csr_matrix | None,
+        ],
+    ) -> None:
+        self.tfidf_cache_path.parent.mkdir(parents=True, exist_ok=True)
+        temporary_path = self.tfidf_cache_path.with_suffix(".joblib.tmp")
+        joblib.dump(
+            {
+                "fingerprint": fingerprint,
+                "vectorizer": value[0],
+                "matrix": value[1],
+                "ascii_vectorizer": value[2],
+                "ascii_matrix": value[3],
+            },
+            temporary_path,
+        )
+        temporary_path.replace(self.tfidf_cache_path)
 
     def _load_embedding_cache(
         self,

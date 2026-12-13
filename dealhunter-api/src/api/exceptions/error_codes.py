@@ -18,6 +18,12 @@ class ErrorCode(str, Enum):
     EMAIL_ALREADY_REGISTERED = "EMAIL_ALREADY_REGISTERED"
     REFRESH_TOKEN_NOT_FOUND = "REFRESH_TOKEN_NOT_FOUND"
     INVALID_GMAIL = "INVALID_GMAIL"
+    INVALID_OAUTH_STATE = "INVALID_OAUTH_STATE"
+    INVALID_OAUTH_TOKEN = "INVALID_OAUTH_TOKEN"
+    INVALID_OAUTH_CODE = "INVALID_OAUTH_CODE"
+    OAUTH_EMAIL_NOT_VERIFIED = "OAUTH_EMAIL_NOT_VERIFIED"
+    OAUTH_ACCOUNT_CONFLICT = "OAUTH_ACCOUNT_CONFLICT"
+    INVALID_LOGIN_TICKET = "INVALID_LOGIN_TICKET"
     INVALID_PLATFORM_ID = "INVALID_PLATFORM_ID"
     RESOURCE_CONFLICT = "RESOURCE_CONFLICT"
     UNSUPPORTED_MEDIA_TYPE = "UNSUPPORTED_MEDIA_TYPE"
@@ -52,6 +58,12 @@ ERROR_CATALOG = {
     ErrorCode.EMAIL_ALREADY_REGISTERED: ErrorDefinition(409, "Conflict", "Email đã được đăng ký."),
     ErrorCode.REFRESH_TOKEN_NOT_FOUND: ErrorDefinition(404, "Not Found", "Không tìm thấy refresh token còn hiệu lực."),
     ErrorCode.INVALID_GMAIL: ErrorDefinition(422, "Unprocessable Content", "Email không hợp lệ."),
+    ErrorCode.INVALID_OAUTH_STATE: ErrorDefinition(400, "Bad Request", "OAuth state không hợp lệ hoặc đã hết hạn."),
+    ErrorCode.INVALID_OAUTH_TOKEN: ErrorDefinition(401, "Unauthorized", "Google ID token không hợp lệ."),
+    ErrorCode.INVALID_OAUTH_CODE: ErrorDefinition(401, "Unauthorized", "Authorization code không hợp lệ, đã dùng hoặc đã hết hạn."),
+    ErrorCode.OAUTH_EMAIL_NOT_VERIFIED: ErrorDefinition(422, "Unprocessable Content", "Email Google chưa được xác minh."),
+    ErrorCode.OAUTH_ACCOUNT_CONFLICT: ErrorDefinition(409, "Conflict", "Email đã thuộc tài khoản khác."),
+    ErrorCode.INVALID_LOGIN_TICKET: ErrorDefinition(401, "Unauthorized", "Login ticket không hợp lệ, đã dùng hoặc đã hết hạn."),
     ErrorCode.INVALID_PLATFORM_ID: ErrorDefinition(422, "Unprocessable Content", "platform_id phải là UUID hợp lệ."),
     ErrorCode.RESOURCE_CONFLICT: ErrorDefinition(409, "Conflict", "Yêu cầu xung đột với trạng thái hiện tại."),
     ErrorCode.UNSUPPORTED_MEDIA_TYPE: ErrorDefinition(415, "Unsupported Media Type", "Content-Type không được hỗ trợ."),

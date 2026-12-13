@@ -4,6 +4,7 @@ from pathlib import Path
 import connexion
 from connexion.datastructures import MediaTypeDict
 from connexion.exceptions import ProblemException
+from connexion.options import SwaggerUIOptions
 from connexion.validators import VALIDATOR_MAP
 from dotenv import load_dotenv
 from connexion.middleware import MiddlewarePosition
@@ -19,6 +20,7 @@ from api.extensions import db, jwt, migrate
 from api.services.saved_voucher_services import SavedVoucherService
 from api.services.notification_services import NotificationService
 from api.services.auth_service import AuthService
+from api.services.google_oauth_service import GoogleOAuthService
 from api.services.catalog_service import CatalogService
 from api.services.collection_service import CollectionService
 from api.services.interaction_service import InteractionService
@@ -89,6 +91,7 @@ def create_app(test_config=None):
         NotificationService()
     )
     flask_app.extensions["auth_service"] = AuthService()
+    flask_app.extensions["google_oauth_service"] = GoogleOAuthService()
     flask_app.extensions["catalog_service"] = CatalogService()
     flask_app.extensions["voucher_service"] = VoucherService()
     flask_app.extensions["preference_service"] = PreferenceService()
@@ -102,6 +105,14 @@ def create_app(test_config=None):
     flask_app.extensions["extension_match_service"] = ExtensionMatchService(
         recommender
     )
+    if not flask_app.config.get("TESTING"):
+        import threading
+
+        threading.Thread(
+            target=recommender.warm_up,
+            name="voucher-recommender-warmup",
+            daemon=True,
+        ).start()
     flask_app.extensions["interaction_service"] = InteractionService()
 
     from api.controllers.auth import configure_security_app
@@ -118,6 +129,11 @@ def create_app(test_config=None):
         pythonic_params=True,
         resolver_error=501,
         validator_map={"body": body_validators},
+        swagger_ui_options=SwaggerUIOptions(
+            swagger_ui=True,
+            swagger_ui_path="/ui",
+            spec_path="/openapi.json",
+        ),
     )
 
     if flask_app.config.get("AUTO_CREATE_DB"):

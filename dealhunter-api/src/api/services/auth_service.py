@@ -15,8 +15,10 @@ from werkzeug.security import check_password_hash
 
 from api.database.connection import transaction
 from api.exceptions import ApiError, ErrorCode
-from api.models import RefreshToken, User
+from api.models import OAuthLoginTicket, RefreshToken, User, UserIdentity
+from api.repositories.oauth_login_ticket_repository import OAuthLoginTicketRepository
 from api.repositories.refresh_token_repository import RefreshTokenRepository
+from api.repositories.user_identity_repository import UserIdentityRepository
 from api.repositories.user_repository import UserReadRepository
 from api.services.saved_voucher_services import parse_uuid
 
@@ -43,9 +45,11 @@ def _user_data(user):
 
 
 class AuthService:
-    def __init__(self, users=None, tokens=None, unit_of_work=transaction):
+    def __init__(self, users=None, tokens=None, identities=None, tickets=None, unit_of_work=transaction):
         self.users = users or UserReadRepository()
         self.tokens = tokens or RefreshTokenRepository()
+        self.identities = identities or UserIdentityRepository()
+        self.tickets = tickets or OAuthLoginTicketRepository()
         self.unit_of_work = unit_of_work
 
     @staticmethod
@@ -118,7 +122,7 @@ class AuthService:
         legacy_hash = False
         try:
             valid_password = user is not None and _password_hasher.verify(
-                user.password_hash, password
+                user.password_hash or "", password
             )
         except (InvalidHashError, VerificationError, VerifyMismatchError):
             try:
@@ -178,3 +182,90 @@ class AuthService:
     def current_user_for_access_token(self, subject):
         user_id = parse_uuid(subject, ErrorCode.INVALID_ACCESS_TOKEN)
         return self.users.get_by_id(user_id)
+
+    def google_login(self, profile, *, issue_tokens=True):
+        identity = self.identities.find("google", profile["sub"])
+        if identity is not None:
+            user = self.users.get_by_id(identity.user_id)
+            if user is None:
+                raise ApiError(ErrorCode.INVALID_OAUTH_TOKEN)
+        else:
+            user = self.users.get_by_email(profile["email"])
+            if user is not None:
+                raise ApiError(
+                    ErrorCode.OAUTH_ACCOUNT_CONFLICT,
+                    "Email đã được đăng ký bằng phương thức khác.",
+                )
+
+            username_base = re.sub(
+                r"[^a-zA-Z0-9_.-]", "", profile["email"].split("@", 1)[0]
+            )[:30]
+            user = User(
+                username=f"{username_base or 'google'}-{uuid.uuid4().hex[:12]}",
+                email=profile["email"],
+                display_name=(profile.get("name") or "").strip() or None,
+                password_hash=None,
+                role="USER",
+            )
+            try:
+                with self.unit_of_work():
+                    self.users.add(user)
+                    self.identities.add(
+                        UserIdentity(
+                            user_id=user.id,
+                            provider="google",
+                            provider_subject=profile["sub"],
+                        )
+                    )
+            except IntegrityError as exc:
+                identity = self.identities.find("google", profile["sub"])
+                if identity is not None:
+                    user = self.users.get_by_id(identity.user_id)
+                elif self.users.get_by_email(profile["email"]) is not None:
+                    raise ApiError(
+                        ErrorCode.OAUTH_ACCOUNT_CONFLICT,
+                        "Email đã được đăng ký bằng phương thức khác.",
+                    ) from exc
+                else:
+                    raise
+
+        if not issue_tokens:
+            return user
+        with self.unit_of_work():
+            pair, _ = self._new_pair(user)
+        return pair
+
+    def create_login_ticket(self, user_id):
+        raw_ticket = secrets.token_urlsafe(48)
+        ticket_hash = hashlib.sha256(raw_ticket.encode("utf-8")).hexdigest()
+        now = _utcnow()
+        with self.unit_of_work():
+            user = self.users.get_by_id(uuid.UUID(str(user_id)))
+            if user is None:
+                raise ApiError(ErrorCode.INVALID_LOGIN_TICKET)
+            self.tickets.add(
+                OAuthLoginTicket(
+                    user_id=user.id,
+                    ticket_hash=ticket_hash,
+                    expires_at=now + timedelta(minutes=3),
+                )
+            )
+        return raw_ticket
+
+    def exchange_login_ticket(self, raw_ticket):
+        ticket_hash = hashlib.sha256(raw_ticket.encode("utf-8")).hexdigest()
+        now = _utcnow()
+        with self.unit_of_work():
+            ticket = self.tickets.find_by_hash(ticket_hash, for_update=True)
+            if ticket is None or ticket.used_at is not None:
+                raise ApiError(ErrorCode.INVALID_LOGIN_TICKET)
+            if _aware(ticket.expires_at) <= now:
+                ticket.used_at = now
+                raise ApiError(ErrorCode.INVALID_LOGIN_TICKET)
+            user = self.users.get_by_id(ticket.user_id)
+            if user is None:
+                ticket.used_at = now
+                raise ApiError(ErrorCode.INVALID_LOGIN_TICKET)
+            pair, _ = self._new_pair(user)
+            ticket.used_at = now
+        return pair
