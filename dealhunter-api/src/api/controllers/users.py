@@ -57,3 +57,28 @@ def list_users(page=1, per_page=20, search=None, user=None, token_info=None):
         "per_page": int(result.get("per_page", per_page)),
         "total": int(result.get("total", len(items))),
     })
+
+
+def delete_current_user(user=None, token_info=None):
+    principal = require_principal(user, token_info)
+    users = service("user_service")
+    if users is None or not callable(getattr(users, "delete_user", None)):
+        service_unavailable("user_service")
+    if not users.delete_user(user_id=principal["id"]):
+        raise ApiError(ErrorCode.NOT_FOUND, "Không tìm thấy hồ sơ người dùng.")
+    return "", 204
+
+
+def delete_user(user_id, user=None, token_info=None):
+    principal = require_principal(user, token_info)
+    if principal.get("role") != "ADMIN":
+        raise ApiError(ErrorCode.FORBIDDEN)
+    if str(user_id) == principal["id"]:
+        raise ApiError(ErrorCode.BAD_REQUEST, "Không thể xóa tài khoản quản trị đang đăng nhập.")
+
+    users = service("user_service")
+    if users is None or not callable(getattr(users, "delete_user", None)):
+        service_unavailable("user_service")
+    if not users.delete_user(user_id=user_id):
+        raise ApiError(ErrorCode.NOT_FOUND, "Không tìm thấy hồ sơ người dùng.")
+    return "", 204

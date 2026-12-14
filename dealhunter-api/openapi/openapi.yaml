@@ -91,6 +91,7 @@ paths:
         '409': {$ref: '#/components/responses/ApiError'}
         '415': {$ref: '#/components/responses/ApiError'}
         '422': {$ref: '#/components/responses/ApiError'}
+        '500': {$ref: '#/components/responses/ApiError'}
 
   /platforms/{platform_id}:
     get:
@@ -122,7 +123,6 @@ paths:
                   timestamp: '2026-11-23T09:00:00Z'
         '400':
           $ref: '#/components/responses/ApiError'
-        '422': {$ref: '#/components/responses/UnprocessableContent'}
         '404': {$ref: '#/components/responses/ApiError'}
         '500': {$ref: '#/components/responses/ApiError'}
     patch:
@@ -1037,6 +1037,7 @@ paths:
   /auth/google:
     get:
       tags: [Auth]
+      security: []
       operationId: api.controllers.auth.google_login
       summary: Bắt đầu Google OAuth 2.0
       parameters:
@@ -1048,6 +1049,10 @@ paths:
       responses:
         '302':
           description: Redirect đến Google consent screen.
+          headers:
+            Location:
+              description: URL consent của Google.
+              schema: {type: string, format: uri}
           content:
             text/html: {}
         '400': {$ref: '#/components/responses/BadRequest'}
@@ -1056,6 +1061,7 @@ paths:
   /auth/google/callback:
     get:
       tags: [Auth]
+      security: []
       operationId: api.controllers.auth.google_callback
       summary: Nhận callback Google OAuth
       parameters:
@@ -1071,6 +1077,14 @@ paths:
           in: query
           required: false
           schema: {type: string}
+        - name: error_description
+          in: query
+          required: false
+          schema: {type: string}
+        - name: error_uri
+          in: query
+          required: false
+          schema: {type: string, format: uri}
         - name: iss
           in: query
           required: false
@@ -1094,12 +1108,18 @@ paths:
       responses:
         '302':
           description: Redirect về destination allowlist với một login ticket duy nhất.
+          headers:
+            Location:
+              description: Destination allowlist kèm login ticket một lần.
+              schema: {type: string, format: uri}
           content:
             text/html: {}
         '400': {$ref: '#/components/responses/BadRequest'}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '409': {$ref: '#/components/responses/EmailAlreadyRegistered'}
-        '422': {$ref: '#/components/responses/UnprocessableContent'}
+        '401': {$ref: '#/components/responses/OAuthUnauthorized'}
+        '409': {$ref: '#/components/responses/OAuthAccountConflict'}
+        '422': {$ref: '#/components/responses/OAuthEmailNotVerified'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
 
   /auth/google/ticket-exchange:
     post:
@@ -1225,7 +1245,6 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '400': {$ref: '#/components/responses/BadRequest'}
-        '422': {$ref: '#/components/responses/UnprocessableContent'}
         '500': {$ref: '#/components/responses/InternalServerError'}
 
   /users/me:
@@ -1258,6 +1277,37 @@ paths:
         '415': {$ref: '#/components/responses/UnsupportedMediaType'}
         '422': {$ref: '#/components/responses/UnprocessableContent'}
         '500': {$ref: '#/components/responses/InternalServerError'}
+    delete:
+      tags: [Users]
+      operationId: api.controllers.users.delete_current_user
+      summary: Xóa tài khoản của tôi
+      security:
+      - BearerAuth: []
+      responses:
+        '204':
+          description: Tài khoản đã được xóa.
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
+
+  /users/{user_id}:
+    delete:
+      tags: [Users]
+      operationId: api.controllers.users.delete_user
+      summary: Xóa user (chỉ ADMIN)
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/UserId'
+      responses:
+        '204':
+          description: User đã được xóa.
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/UnprocessableContent'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
 
 components:
   securitySchemes:
@@ -1268,6 +1318,12 @@ components:
       x-bearerInfoFunc: api.controllers.auth.validate_bearer_token
       description: "Access token gửi qua header `Authorization: Bearer <access_token>`."
   parameters:
+    UserId:
+      name: user_id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+      example: 550e8400-e29b-41d4-a716-446655440010
     PlatformId:
       name: platform_id
       in: path
@@ -1464,6 +1520,53 @@ components:
             status: 401
             detail: Refresh token không hợp lệ hoặc không còn hiệu lực.
             code: INVALID_REFRESH_TOKEN
+    OAuthUnauthorized:
+      description: Callback OAuth thất bại khi Google authorization code, ID token hoặc nonce không hợp lệ.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          examples:
+            invalidCode:
+              summary: Authorization code không hợp lệ
+              value:
+                type: about:blank
+                title: Unauthorized
+                status: 401
+                detail: Authorization code Google không hợp lệ, đã dùng hoặc đã hết hạn.
+                code: INVALID_OAUTH_CODE
+            invalidToken:
+              summary: OAuth token không hợp lệ
+              value:
+                type: about:blank
+                title: Unauthorized
+                status: 401
+                detail: Google ID token không hợp lệ.
+                code: INVALID_OAUTH_TOKEN
+    OAuthAccountConflict:
+      description: Email Google đã thuộc tài khoản được đăng ký bằng phương thức xác thực khác.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: about:blank
+            title: Conflict
+            status: 409
+            detail: Email đã thuộc tài khoản khác.
+            code: OAUTH_ACCOUNT_CONFLICT
+    OAuthEmailNotVerified:
+      description: Google OAuth không thể hoàn tất vì email chưa được xác minh.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: about:blank
+            title: Unprocessable Content
+            status: 422
+            detail: Email Google chưa được xác minh.
+            code: OAUTH_EMAIL_NOT_VERIFIED
     InvalidAccessToken:
       description: Access token thiếu, không hợp lệ hoặc đã hết hạn.
       content:

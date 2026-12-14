@@ -7,6 +7,7 @@ from uuid import uuid4
 
 from api.factory import create_app
 from flask_jwt_extended import create_access_token
+from api.services.saved_voucher_services import parse_uuid
 
 
 class _AdminAuthService:
@@ -62,6 +63,37 @@ class _CollectionService:
         }
 
 
+class _UserService:
+    deleted = []
+
+    @classmethod
+    def delete_user(cls, user_id):
+        cls.deleted.append(str(user_id))
+        return str(user_id) != "00000000-0000-0000-0000-000000000000"
+
+
+class _CatalogService:
+    @staticmethod
+    def get_platform(platform_id):
+        parse_uuid(platform_id)
+        return None
+
+    @staticmethod
+    def create_platform(created_by=None, **values):
+        now = datetime.now(timezone.utc)
+        return {
+            "id": uuid4(),
+            "external_merchant_id": values.get("external_merchant_id"),
+            "name": values["name"],
+            "slug": values["slug"],
+            "logo_url": values.get("logo_url"),
+            "base_url": values.get("base_url"),
+            "status": values.get("status", "ACTIVE"),
+            "created_at": now,
+            "updated_at": now,
+        }
+
+
 class ApiRouteTests(unittest.TestCase):
     def setUp(self) -> None:
         self.api = create_app(
@@ -75,6 +107,9 @@ class ApiRouteTests(unittest.TestCase):
         self.client = self.api.test_client()
         self.api.app.extensions["auth_service"] = _AdminAuthService()
         self.api.app.extensions["collection_service"] = _CollectionService()
+        self.api.app.extensions["user_service"] = _UserService()
+        self.api.app.extensions["catalog_service"] = _CatalogService()
+        _UserService.deleted = []
 
     def test_collection_sync_route_is_registered_and_requires_admin_auth(self):
         response = self.client.post("/api/v1/collection-jobs/sync-now")
@@ -85,6 +120,60 @@ class ApiRouteTests(unittest.TestCase):
         response = self.client.get("/api/v1/users")
 
         self.assertEqual(response.status_code, 401)
+
+    def test_delete_user_route_requires_auth(self):
+        response = self.client.delete(f"/api/v1/users/{uuid4()}")
+
+        self.assertEqual(response.status_code, 401)
+
+    def test_admin_can_delete_user(self):
+        user_id = uuid4()
+        with self.api.app.app_context():
+            token = create_access_token(identity=str(uuid4()))
+
+        response = self.client.delete(
+            f"/api/v1/users/{user_id}",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+
+        self.assertEqual(response.status_code, 204)
+        self.assertIn(str(user_id), _UserService.deleted)
+
+    def test_delete_current_user_route_invokes_service(self):
+        user_id = uuid4()
+        with self.api.app.app_context():
+            token = create_access_token(identity=str(user_id))
+
+        response = self.client.delete(
+            "/api/v1/users/me",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+
+        self.assertEqual(response.status_code, 204)
+        self.assertIn(str(user_id), _UserService.deleted)
+
+    def test_admin_can_create_platform(self):
+        with self.api.app.app_context():
+            token = create_access_token(identity=str(uuid4()))
+
+        response = self.client.post(
+            "/api/v1/platforms",
+            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+            json={
+                "name": "Shopee Test",
+                "slug": "shopee-test",
+                "status": "ACTIVE",
+            },
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["data"]["name"], "Shopee Test")
+
+    def test_get_platform_rejects_invalid_uuid_as_400_not_422(self):
+        response = self.client.get("/api/v1/platforms/not-a-uuid")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertNotEqual(response.status_code, 422)
 
     def test_collection_jobs_routes_require_admin_auth(self):
         self.assertEqual(

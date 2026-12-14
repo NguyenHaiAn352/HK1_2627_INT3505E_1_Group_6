@@ -25,12 +25,12 @@ Mở địa chỉ Vite in ra (thường http://127.0.0.1:5173). Vite proxy `/api
 
 - Catalog: GET `/platforms`, `/platforms/{id}`, `/vouchers`, `/vouchers/{id}`. Catalog dùng envelope `data`, danh sách voucher dùng `meta.total`.
 - Auth: POST `/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`; đăng ký `display_name`, password tối thiểu 12; refresh `grant_type: refresh_token`. Token giữ trong bộ nhớ, tải lại trang phải đăng nhập lại. Refresh dùng một promise chung để tránh rotate đồng thời.
-- Profile: GET/PATCH `/users/me` với `display_name`.
+- Profile: GET/PATCH/DELETE `/users/me` với `display_name`; xóa tài khoản hiện tại.
 - Saved: GET/POST `/saved-vouchers`, DELETE `/saved-vouchers/{saved_voucher_id}`. GET chỉ trả record liên kết, gọi GET voucher chi tiết. Lỗi chi tiết vẫn cho phép bỏ lưu record.
 - Notifications: GET `/notifications`, PATCH `/notifications/{id}` với `is_read` boolean. Lọc đã đọc/chưa đọc trên client.
 - Preferences: GET/POST `/preferences`, GET/PATCH/DELETE `/preferences/{id}`, tất cả trường PreferenceFields.
-- ADMIN: GET `/users` (page/per_page/search); POST/PATCH `/platforms`; PATCH/DELETE `/vouchers/{id}` (deactivate, không xóa vật lý); GET/POST `/collection-runs`, GET `/collection-runs/{id}`, POST `/collection-jobs/sync-now`.
-- Không tự tạo voucher bằng POST vì OpenAPI hiện tại không cung cấp endpoint đó. Không tự thêm quản lý role, đổi mật khẩu, xóa user vì chưa có API. Backend xác thực quyền thực tế; frontend ẩn menu ADMIN theo role của `/users/me`.
+- ADMIN: GET `/users` (page/per_page/search), DELETE `/users/{user_id}`; POST/PATCH `/platforms`; PATCH/DELETE `/vouchers/{id}` (deactivate, không xóa vật lý); GET/POST `/collection-runs`, GET `/collection-runs/{id}`, POST `/collection-jobs/sync-now`.
+- Không tự tạo voucher bằng POST vì OpenAPI hiện tại không cung cấp endpoint đó. Không tự thêm quản lý role hoặc đổi mật khẩu. DELETE `/users/me` cho phép xóa tài khoản hiện tại; ADMIN có thể DELETE `/users/{user_id}` để xóa user khác. Backend xác thực quyền thực tế; frontend ẩn menu ADMIN theo role của `/users/me`.
 
 ## Kiểm thử thủ công
 
