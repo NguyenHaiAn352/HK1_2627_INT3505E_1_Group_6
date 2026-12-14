@@ -102,6 +102,7 @@ class GoogleOAuthRouteTests(unittest.TestCase):
             "&iss=https%3A%2F%2Faccounts.google.com"
             "&scope=email+profile+openid"
             "&authuser=0&hd=vnu.edu.vn&prompt=consent"
+            "&error_description=Test&error_uri=https%3A%2F%2Faccounts.google.com%2F"
         )
 
         self.assertEqual(response.status_code, 400)

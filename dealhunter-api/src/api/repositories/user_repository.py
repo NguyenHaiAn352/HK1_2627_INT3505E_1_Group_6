@@ -48,3 +48,11 @@ class UserReadRepository:
         user.display_name = display_name
         get_session().flush()
         return user
+
+    def delete(self, user_id):
+        user = self.get_by_id(user_id)
+        if user is None:
+            return False
+        get_session().delete(user)
+        get_session().flush()
+        return True

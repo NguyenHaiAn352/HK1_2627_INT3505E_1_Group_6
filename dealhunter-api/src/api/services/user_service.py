@@ -2,7 +2,7 @@
 
 from api.database.connection import transaction
 from api.repositories.user_repository import UserReadRepository
-from api.services.saved_voucher_services import require_existing_user
+from api.services.saved_voucher_services import parse_uuid, require_existing_user
 
 
 def _user_data(user):
@@ -38,3 +38,8 @@ class UserService:
         result = self.repository.list_users(page=page, per_page=per_page, search=search)
         result["items"] = [_user_data(user) for user in result["items"]]
         return result
+
+    def delete_user(self, user_id):
+        user_id = parse_uuid(user_id)
+        with self.unit_of_work():
+            return self.repository.delete(user_id)
