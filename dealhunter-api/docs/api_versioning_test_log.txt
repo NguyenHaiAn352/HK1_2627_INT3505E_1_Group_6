@@ -1,0 +1,65 @@
+=== API V1: OFFSET PAGINATION ===
+{
+  "page": 1,
+  "page_size": 5,
+  "timestamp": "2026-12-13T17:18:32.962354+00:00",
+  "total": 12
+}
+
+=== API V2: CURSOR PAGINATION ===
+
+Page 1: 5 vouchers
+------------------------------------------------------------
+W15CURSORDEMO004 | 2026-12-13T17:06:53.742285+00:00 | f674f3af
+W15CURSORDEMO002 | 2026-12-13T17:06:53.742285+00:00 | b0f55ca3
+W15CURSORDEMO001 | 2026-12-13T17:06:53.742285+00:00 | 30114ba0
+W15CURSORDEMO003 | 2026-12-13T17:06:53.742285+00:00 | 2965a1a7
+W15CURSORDEMO005 | 2026-12-13T17:05:53.742285+00:00 | f85f3325
+has_more: True
+next_cursor: AVAILABLE
+
+Page 2: 5 vouchers
+------------------------------------------------------------
+W15CURSORDEMO007 | 2026-12-13T17:05:53.742285+00:00 | 918122e5
+W15CURSORDEMO008 | 2026-12-13T17:05:53.742285+00:00 | 3ef890b6
+W15CURSORDEMO006 | 2026-12-13T17:05:53.742285+00:00 | 2728fd0f
+W15CURSORDEMO010 | 2026-12-13T17:04:53.742285+00:00 | d0aaa904
+W15CURSORDEMO012 | 2026-12-13T17:04:53.742285+00:00 | ccfd816e
+has_more: True
+next_cursor: AVAILABLE
+
+Page 3: 2 vouchers
+------------------------------------------------------------
+W15CURSORDEMO011 | 2026-12-13T17:04:53.742285+00:00 | b7a6ac1e
+W15CURSORDEMO009 | 2026-12-13T17:04:53.742285+00:00 | 04fa41b0
+has_more: False
+next_cursor: NULL
+
+============================================================
+API VERSIONING DEMO RESULT
+============================================================
+V1 total:           12
+V2 unique records:  12
+V2 page sizes:      [5, 5, 2]
+Pagination:         PASS
+UUID tie-breaker:   PASS
+Duplicate check:    PASS
+Missing records:    PASS
+Cursor termination: PASS
+
+ALL DEMO CHECKS PASSED
+[PASS] First page HTTP status
+[PASS] First page size
+[PASS] First page has_more
+[PASS] Invalid cursor
+[PASS] Tampered cursor
+[PASS] Cursor filter mismatch
+[PASS] Legacy pagination parameters
+[PASS] Limit above maximum
+[PASS] Limit below minimum
+[PASS] Empty result HTTP status
+[PASS] Empty result size
+[PASS] Empty result has_more
+[PASS] Empty result next_cursor
+
+ALL API VALIDATION CHECKS PASSED

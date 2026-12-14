@@ -1,5 +1,5 @@
 """Voucher reads and administrative updates."""
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import func, or_, and_, select, update
 
 from api.database.connection import get_session
 from api.models import Voucher
@@ -46,6 +46,78 @@ class VoucherReadRepository:
             ordering = ordering.nulls_last()
         statement = statement.order_by(ordering, Voucher.id.asc())
         return get_session().scalars(statement.offset(offset).limit(limit)).all()
+
+    def list_vouchers_cursor(
+        self,
+        *,
+        platform_id=None,
+        status="ACTIVE",
+        discount_type=None,
+        keyword=None,
+        min_discount=None,
+        max_min_order=None,
+        cursor=None,
+        limit=20,
+    ):
+        """Retrieve vouchers using keyset pagination."""
+
+        statement = select(Voucher)
+
+        if platform_id is not None:
+            statement = statement.where(
+                Voucher.platform_id == platform_id
+            )
+
+        if status and status != "ALL":
+            statement = statement.where(
+                Voucher.status == status
+            )
+
+        if discount_type:
+            statement = statement.where(
+                Voucher.discount_type == discount_type
+            )
+
+        if keyword:
+            term = f"%{keyword.strip()}%"
+            statement = statement.where(
+                or_(
+                    Voucher.title.ilike(term),
+                    Voucher.code.ilike(term),
+                )
+            )
+
+        if min_discount is not None:
+            statement = statement.where(
+                Voucher.discount_value >= min_discount
+            )
+
+        if max_min_order is not None:
+            statement = statement.where(
+                Voucher.min_order_value <= max_min_order
+            )
+
+        if cursor is not None:
+            last_created_at, last_id = cursor
+
+            statement = statement.where(
+                or_(
+                    Voucher.created_at < last_created_at,
+                    and_(
+                        Voucher.created_at == last_created_at,
+                        Voucher.id < last_id,
+                    ),
+                )
+            )
+
+        statement = statement.order_by(
+            Voucher.created_at.desc(),
+            Voucher.id.desc(),
+        )
+
+        statement = statement.limit(limit + 1)
+
+        return get_session().scalars(statement).all()
 
     def count_vouchers(
         self, *, platform_id=None, status="ACTIVE", discount_type=None,
