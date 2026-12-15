@@ -6,10 +6,11 @@ import uuid
 from datetime import datetime, timezone
 
 from flask import current_app
-from sqlalchemy import select
+from sqlalchemy import inspect, select
 
 from api.database.connection import get_session
 from api.exceptions import ApiError, ErrorCode
+from api.extensions import db
 from api.models import ApiPlan, ApiSubscription, ApiUsage, User
 
 
@@ -36,6 +37,8 @@ class BillingService:
 
     def ensure_default_plans(self) -> None:
         session = get_session()
+        if db.engine is None or "api_plans" not in inspect(db.engine).get_table_names():
+            return
         for code, name, quota, rpm, price in self.DEFAULT_PLANS:
             plan = session.scalar(select(ApiPlan).where(ApiPlan.code == code))
             if plan is None:
