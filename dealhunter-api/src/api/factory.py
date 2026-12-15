@@ -34,7 +34,7 @@ from api.services.billing_service import BillingService
 from api.ml.recommender import VoucherRecommender
 from api.request_validation import UnprocessableJSONRequestBodyValidator
 from flask_limiter.errors import RateLimitExceeded
-from flask import g, jsonify, request
+from flask import g, jsonify, request, send_from_directory
 from flask_jwt_extended import decode_token
 
 import api.models
@@ -63,20 +63,50 @@ def create_app(test_config=None):
         validate_responses=True,
         pythonic_params=True,
     )
-    api.add_middleware(
-        CORSMiddleware,
-        position=MiddlewarePosition.BEFORE_EXCEPTION,
-        allow_origin_regex=r"^chrome-extension://[a-p]{32}$",
-        allow_methods=["POST"],
-        allow_headers=["content-type"],
-        max_age=600,
-    )
-
     flask_app = api.app
     flask_app.config.from_object(Config)
 
     if test_config:
         flask_app.config.update(test_config)
+
+    frontend_dist = PROJECT_ROOT / "frontend" / "dist"
+    if frontend_dist.is_dir():
+        @flask_app.route("/", defaults={"path": ""})
+        @flask_app.route("/<path:path>")
+        def serve_frontend(path):
+            if path.startswith("api/") or path.startswith("ui/") or path.startswith("openapi"):
+                return jsonify({
+                    "success": False,
+                    "error": {"code": "NOT_FOUND", "message": "Không tìm thấy tài nguyên."},
+                }), 404
+            requested = frontend_dist / path
+            if path and requested.is_file():
+                return send_from_directory(frontend_dist, path)
+            return send_from_directory(frontend_dist, "index.html")
+    extension_origins = flask_app.config.get("CHROME_EXTENSION_ORIGINS", [])
+    allowed_extension_origins = {
+        origin.strip()
+        for origin in extension_origins
+        if origin.strip()
+    }
+    api.add_middleware(
+        CORSMiddleware,
+        position=MiddlewarePosition.BEFORE_EXCEPTION,
+        allow_origins=[
+            *allowed_extension_origins,
+            *(
+                ["http://localhost:5173", "http://127.0.0.1:5173"]
+                if flask_app.config.get("TESTING")
+                else []
+            ),
+        ],
+        allow_origin_regex=r"^chrome-extension://[a-p]{32}$"
+        if flask_app.config.get("TESTING")
+        else None,
+        allow_methods=["POST", "GET", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["content-type", "authorization", "accept"],
+        max_age=600,
+    )
 
     if not flask_app.config.get("TESTING"):
         weak_secrets = {

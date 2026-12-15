@@ -9,6 +9,11 @@
     "storage",
     "clipboardWrite"
   ],
+  "optional_host_permissions": [
+    "http://localhost/*",
+    "http://127.0.0.1/*",
+    "https://*/*"
+  ],
   "host_permissions": [
     "*://*.shopee.vn/*",
     "http://localhost/*",

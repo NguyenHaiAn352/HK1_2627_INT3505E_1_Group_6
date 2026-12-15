@@ -28,6 +28,11 @@ class Config:
     RATELIMIT_HEADERS_ENABLED = True
     AUTH_RATE_LIMIT = os.getenv("AUTH_RATE_LIMIT", "10 per minute")
     VOUCHER_RATE_LIMIT = os.getenv("VOUCHER_RATE_LIMIT", "30 per minute")
+    CHROME_EXTENSION_ORIGINS = [
+        value.strip()
+        for value in os.getenv("CHROME_EXTENSION_ORIGINS", "").split(",")
+        if value.strip()
+    ]
 
     REFRESH_TOKEN_DAYS = int(
         os.getenv("REFRESH_TOKEN_DAYS", "30")
@@ -57,10 +62,19 @@ class Config:
     # Google OAuth 2.0
     GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
     GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")
+    _PUBLIC_APP_ORIGIN = "https://hk1-2627-int3505e-1-group-6.onrender.com"
     GOOGLE_REDIRECT_URI = os.getenv("GOOGLE_REDIRECT_URI")
+    if not GOOGLE_REDIRECT_URI or "localhost" in GOOGLE_REDIRECT_URI:
+        GOOGLE_REDIRECT_URI = _PUBLIC_APP_ORIGIN + "/api/v1/auth/google/callback"
     GOOGLE_EXTENSION_REDIRECT_ALLOWLIST = [
         value.strip()
-        for value in os.getenv("GOOGLE_EXTENSION_REDIRECT_ALLOWLIST", "").split(",")
+        for value in (
+            os.getenv("GOOGLE_EXTENSION_REDIRECT_ALLOWLIST", "")
+            + ","
+            + _PUBLIC_APP_ORIGIN
+            + "/auth/google/callback,"
+            + _PUBLIC_APP_ORIGIN
+        ).split(",")
         if value.strip()
     ]
 

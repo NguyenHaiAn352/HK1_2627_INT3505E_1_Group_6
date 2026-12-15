@@ -7,8 +7,9 @@ function normalizeBackendUrl(value) {
   if (!['http:', 'https:'].includes(parsed.protocol)) {
     throw new Error('Backend URL phải dùng HTTP hoặc HTTPS.');
   }
-  if (!['localhost', '127.0.0.1'].includes(parsed.hostname.toLowerCase())) {
-    throw new Error('Backend URL phải trỏ tới localhost hoặc 127.0.0.1.');
+  const hostname = parsed.hostname.toLowerCase();
+  if (parsed.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(hostname)) {
+    throw new Error('Production backend phải dùng HTTPS.');
   }
   if (parsed.username || parsed.password || parsed.search || parsed.hash) {
     throw new Error('Backend URL không được chứa thông tin đăng nhập hoặc query.');
@@ -150,9 +151,16 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type === 'SET_BACKEND_URL') {
     try {
       const url = normalizeBackendUrl(message.url);
-      chrome.storage.local
-        .set({ [BACKEND_STORAGE_KEY]: url })
-        .then(() => sendResponse({ ok: true, url }))
+      const origin = `${new URL(url).origin}/*`;
+      chrome.permissions
+        .request({ origins: [origin] })
+        .then(granted =>
+          granted
+            ? chrome.storage.local.set({ [BACKEND_STORAGE_KEY]: url }).then(() =>
+              sendResponse({ ok: true, url }),
+            )
+            : sendResponse({ ok: false, error: 'Quyền truy cập backend đã bị từ chối.' }),
+        )
         .catch(error => sendResponse({ ok: false, error: error.message }));
     } catch (error) {
       sendResponse({ ok: false, error: error.message });

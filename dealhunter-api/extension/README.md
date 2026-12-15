@@ -1,5 +1,16 @@
 # DealHunter Chrome Extension
 
+## Production packaging
+
+Không phân phối thư mục bằng private `.pem` hoặc `.crx`.
+Đóng gói source extension bằng ZIP:
+
+```powershell
+.\scripts\package_extension.ps1
+```
+
+Gói đầu ra nằm trong thư mục `artifacts/dealhunter-extension.zip`.
+
 ## Cài đặt backend
 
 1. Cấu hình `DATABASE_URL` để backend truy cập PostgreSQL.
