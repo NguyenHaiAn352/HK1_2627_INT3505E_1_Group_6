@@ -742,7 +742,7 @@ class VoucherRecommender:
         self.model_name = model_name or EMBEDDING_MODEL_NAME
         self.semantic_backend = (
             semantic_backend
-            or os.getenv("DEALHUNTER_SEMANTIC_BACKEND", "auto")
+            or os.getenv("DEALHUNTER_SEMANTIC_BACKEND", "tfidf")
         )
         if self.semantic_backend not in {
             "auto",
