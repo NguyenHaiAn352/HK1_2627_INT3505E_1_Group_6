@@ -1,0 +1,126 @@
+$kind: http-request
+name: 200 Happy Path
+url: "{{baseUrl}}/recommend"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"product_title\": \"string\",\r
+
+    \  \"shop_name\": \"string\",\r
+
+    \  \"query\": \"string\",\r
+
+    \  \"page_type\": \"OTHER\",\r
+
+    \  \"platform_slug\": \"string\",\r
+
+    \  \"cart_total\": 0,\r
+
+    \  \"limit\": 10,\r
+
+    \  \"offset\": 0\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 200", () => {
+          pm.response.to.have.status(200);
+      });
+
+      const response = pm.response.json();
+
+      // pm.test("Response success is true", () => {
+      //     pm.expect(response.success).to.eql(true);
+      // });
+
+      pm.test("Response contains required envelope fields", () => {
+          pm.expect(response).to.have.property("success");
+          pm.expect(response).to.have.property("data");
+          pm.expect(response).to.have.property("error");
+          pm.expect(response).to.have.property("meta");
+      });
+
+      // pm.test("Error is null", () => {
+      //     pm.expect(response.error).to.be.oneOf([null, undefined]);
+      // });
+
+      // pm.test("Meta timestamp exists", () => {
+      //     pm.expect(response.meta.timestamp).to.exist;
+      // });
+
+      pm.test("Recommendation data structure is valid", () => {
+          pm.expect(response.data.page_type).to.exist;
+          pm.expect(response.data.cart_total).to.be.a("number");
+
+          pm.expect(response.data.matches).to.be.an("array");
+          pm.expect(response.data.eligible_vouchers).to.be.an("array");
+          pm.expect(response.data.buy_more_vouchers).to.be.an("array");
+
+          pm.expect(response.data.total_matches).to.be.a("number");
+          pm.expect(response.data.eligible_count).to.be.a("number");
+          pm.expect(response.data.buy_more_count).to.be.a("number");
+      });
+
+      pm.test("Counts match actual array lengths", () => {
+          pm.expect(response.data.total_matches)
+              .to.equal(response.data.matches.length);
+
+          pm.expect(response.data.eligible_count)
+              .to.equal(response.data.eligible_vouchers.length);
+
+          pm.expect(response.data.buy_more_count)
+              .to.equal(response.data.buy_more_vouchers.length);
+      });
+
+      response.data.matches.forEach((voucher, index) => {
+
+          pm.test(`Voucher ${index + 1} required fields`, () => {
+              pm.expect(voucher.id).to.exist;
+              pm.expect(voucher.title).to.exist;
+              pm.expect(voucher.discount_type).to.exist;
+              pm.expect(voucher.match_reason).to.exist;
+
+              pm.expect(voucher).to.have.property("estimated_saving");
+              pm.expect(voucher).to.have.property("match_score");
+              pm.expect(voucher).to.have.property("semantic_score");
+              pm.expect(voucher).to.have.property("relevance_score");
+              pm.expect(voucher).to.have.property("is_eligible");
+          });
+
+          pm.test(`Voucher ${index + 1} score ranges`, () => {
+              pm.expect(voucher.match_score).to.be.at.least(0);
+
+              pm.expect(voucher.semantic_score)
+                  .to.be.within(0, 1);
+
+              pm.expect(voucher.relevance_score)
+                  .to.be.within(0, 1);
+          });
+
+          pm.test(`Voucher ${index + 1} saving amount is valid`, () => {
+              pm.expect(voucher.estimated_saving)
+                  .to.be.at.least(0);
+          });
+
+          pm.test(`Voucher ${index + 1} eligibility logic`, () => {
+              if (voucher.is_eligible) {
+                  pm.expect(voucher.missing_amount).to.equal(0);
+              } else {
+                  pm.expect(voucher.missing_amount).to.be.above(0);
+              }
+          });
+      });
+
+      pm.test("Recommendations are sorted by best match first", () => {
+          const matches = response.data.matches;
+
+          for (let i = 1; i < matches.length; i++) {
+              pm.expect(matches[i - 1].match_score)
+                  .to.be.at.least(matches[i].match_score);
+          }
+      });
+    language: text/javascript
+order: 1000

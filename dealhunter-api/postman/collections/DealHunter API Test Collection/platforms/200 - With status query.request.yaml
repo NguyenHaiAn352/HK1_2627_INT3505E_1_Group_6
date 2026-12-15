@@ -33,7 +33,8 @@ scripts:
 
       \    platforms.forEach(platform => {\r
 
-      \        pm.test(`Platform ${platform.name} has required fields`, () => {\r
+      \        pm.test(`Platform ${platform.name} has required fields`, () =>
+      {\r
 
       \            pm.expect(platform.id).to.be.a(\"string\");\r
 

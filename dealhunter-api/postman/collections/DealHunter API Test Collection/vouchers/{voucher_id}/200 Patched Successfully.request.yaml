@@ -1,0 +1,64 @@
+$kind: http-request
+url: "{{baseUrl}}/vouchers/{{voucherId}}"
+method: PATCH
+body:
+  type: json
+  content: "{\r\n    \"code\": \"BRITA12TT\"\r\n}"
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test("Response is JSON", function () {
+          pm.response.to.be.json;
+      });
+
+      const response = pm.response.json();
+
+      pm.test("success is true", function () {
+          pm.expect(response.success).to.eql(true);
+      });
+
+      pm.test("Response contains data object", function () {
+          pm.expect(response.data).to.be.an("object");
+      });
+
+      pm.test("Voucher ID exists", function () {
+          pm.expect(response.data.id).to.be.a("string");
+          pm.expect(response.data.id).to.not.be.empty;
+      });
+
+      pm.test("Voucher code was updated", function () {
+          pm.expect(response.data.code).to.eql("BRITA12TT");
+      });
+
+      pm.test("Voucher fields have correct data types", function () {
+          pm.expect(response.data.title).to.be.a("string");
+          pm.expect(response.data.platform_id).to.be.a("string");
+          pm.expect(response.data.discount_type).to.be.a("string");
+          pm.expect(response.data.status).to.be.a("string");
+      });
+
+      pm.test("Meta exists", function () {
+          pm.expect(response.meta).to.be.an("object");
+      });
+
+      pm.test("Error is null", function () {
+          pm.expect(response.error).to.be.null;
+      });
+
+      // Update collection variable if backend returns ID
+      pm.collectionVariables.set("voucherId", response.data.id);
+
+      console.log(
+          "Updated voucherId:",
+          pm.collectionVariables.get("voucherId")
+      );
+    language: text/javascript
+order: 4000

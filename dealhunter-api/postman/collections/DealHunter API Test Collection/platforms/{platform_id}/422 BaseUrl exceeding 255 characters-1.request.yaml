@@ -1,0 +1,78 @@
+$kind: http-request
+name: 422 BaseUrl exceeding 255 characters
+description: ""
+url: "{{baseUrl}}/platforms/{{platformId}}"
+method: PATCH
+body:
+  type: json
+  content: "{\r
+
+    \  \"external_merchant_id\": \"string\",\r
+
+    \  \"name\": \"string\",\r
+
+    \  \"slug\": \"string123\",\r
+
+    \  \"logo_url\": \"string\",\r
+
+    \  \"base_url\": \"Lorem ipsum dolor sit amet consectetur adipiscing elit.
+    Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi
+    pretium tellus duis convallis. Tempus leo eu aenean sed diam urna tempor.
+    Pulvinar vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa
+    nisl malesuada lacinia integer nunc posuere. Ut hendrerit semper vel class
+    aptent taciti sociosqu. Ad litora torquent per conubia nostra inceptos
+    himenaeos.Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque
+    faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium
+    tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar
+    vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa nisl
+    malesuada lacinia integer nunc posuere. Ut hendrerit semper vel class aptent
+    taciti sociosqu. Ad litora torquent per conubia nostra inceptos
+    himenaeos.Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque
+    faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium
+    tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar
+    vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa nisl
+    malesuada lacinia integer nunc posuere. Ut hendrerit semper vel class aptent
+    taciti sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos
+    Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex
+    sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis
+    convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus
+    fringilla lacus nec metus bibendum egestas. Iaculis massa nisl malesuada
+    lacinia integer nunc posuere. Ut hendrerit semper vel class aptent taciti
+    sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos.Lorem
+    ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien
+    vitae pellentesque sem placerat. In id cursus mi pretium tellus duis
+    convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus
+    fringilla lacus nec metus bibendum egestas. Iaculis massa nisl malesuada
+    lacinia integer nunc posuere. Ut hendrerit semper vel class aptent taciti
+    sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos.\",\r
+
+    \  \"status\": \"ACTIVE\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 422", () => {
+          pm.response.to.have.status(422);
+      });
+
+      const error = pm.response.json();
+
+      pm.test("Response is an object", () => {
+          pm.expect(error).to.be.an("object");
+      });
+
+      pm.test("Response has appropriate properties", () => {
+          pm.expect(error).to.have.property("type");
+          pm.expect(error).to.have.property("title");
+          pm.expect(error).to.have.property("status");
+          pm.expect(error).to.have.property("code");
+      });
+    language: text/javascript
+settings: {}
+examples: .resources/422 BaseUrl exceeding 255 characters-1.resources/examples
+order: 14000

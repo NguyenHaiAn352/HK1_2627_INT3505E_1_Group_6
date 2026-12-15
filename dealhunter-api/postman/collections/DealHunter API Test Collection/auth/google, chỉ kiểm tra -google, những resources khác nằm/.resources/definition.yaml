@@ -1,0 +1,3 @@
+$kind: collection
+name: google, chỉ kiểm tra /google, những resources khác nằm trong google phải dựa vào google
+order: 4000

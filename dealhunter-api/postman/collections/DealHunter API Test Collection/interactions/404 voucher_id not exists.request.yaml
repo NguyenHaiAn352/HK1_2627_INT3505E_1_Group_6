@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{baseUrl}}/interactions"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"session_id\": \"string\",\r
+
+    \  \"voucher_id\": \"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\r
+
+    \  \"product_title\": \"string\",\r
+
+    \  \"cart_total\": 9999999999.99,\r
+
+    \  \"action_type\": \"VIEW\"\r
+
+    }"
+order: 3000
