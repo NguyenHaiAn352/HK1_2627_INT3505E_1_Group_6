@@ -24,4 +24,5 @@ scikit-learn>=1.5,<2.0
 joblib>=1.4,<2.0
 sentence-transformers>=3.0,<6.0
 pytest>=8,<10
+pytest-cov>=7,<8
 flask-limiter>=3.12,<4.0
