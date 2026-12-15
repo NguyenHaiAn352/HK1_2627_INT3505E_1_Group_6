@@ -4,6 +4,7 @@ WORKDIR /build/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
+ENV VITE_BACKEND_URL=https://hk1-2627-int3505e-1-group-6.onrender.com
 RUN npm run build
 
 FROM python:3.14-slim

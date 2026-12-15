@@ -70,7 +70,7 @@ class GoogleOAuthRouteTests(unittest.TestCase):
                 "AUTO_CREATE_DB": False,
                 "JWT_SECRET_KEY": "test-only-signing-key-that-is-at-least-32-bytes-long",
                 "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
-                "GOOGLE_REDIRECT_URI": "http://localhost:8000/api/v1/auth/google/callback",
+                "GOOGLE_REDIRECT_URI": "https://hk1-2627-int3505e-1-group-6.onrender.com/api/v1/auth/google/callback",
                 "GOOGLE_EXTENSION_REDIRECT_ALLOWLIST": [
                     "chrome-extension://test-extension-id/"
                 ],
@@ -86,6 +86,12 @@ class GoogleOAuthRouteTests(unittest.TestCase):
         self.assertEqual(
             response.headers["Location"],
             "https://accounts.google.com/o/oauth2/auth",
+        )
+
+    def test_public_google_callback_redirect_is_exact(self):
+        self.assertEqual(
+            self.api.app.config["GOOGLE_REDIRECT_URI"],
+            "https://hk1-2627-int3505e-1-group-6.onrender.com/api/v1/auth/google/callback",
         )
     def test_google_callback_rejects_invalid_state(self):
         self.client.get("/api/v1/auth/google", follow_redirects=False)

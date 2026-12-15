@@ -89,16 +89,17 @@ def create_app(test_config=None):
         for origin in extension_origins
         if origin.strip()
     }
+    web_origins = {
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "https://hk1-2627-int3505e-1-group-6.onrender.com",
+    }
     api.add_middleware(
         CORSMiddleware,
         position=MiddlewarePosition.BEFORE_EXCEPTION,
         allow_origins=[
             *allowed_extension_origins,
-            *(
-                ["http://localhost:5173", "http://127.0.0.1:5173"]
-                if flask_app.config.get("TESTING")
-                else []
-            ),
+            *web_origins,
         ],
         allow_origin_regex=r"^chrome-extension://[a-p]{32}$"
         if flask_app.config.get("TESTING")
