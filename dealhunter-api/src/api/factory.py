@@ -1,4 +1,5 @@
 import sys
+import logging
 from pathlib import Path
 
 import connexion
@@ -29,10 +30,12 @@ from api.services.recommendation_service import RecommendationService
 from api.services.user_service import UserService
 from api.services.voucher_services import VoucherService
 from api.services.extension_match_service import ExtensionMatchService
+from api.services.billing_service import BillingService
 from api.ml.recommender import VoucherRecommender
 from api.request_validation import UnprocessableJSONRequestBodyValidator
 from flask_limiter.errors import RateLimitExceeded
-from flask import jsonify
+from flask import g, jsonify, request
+from flask_jwt_extended import decode_token
 
 import api.models
 
@@ -44,6 +47,7 @@ OPENAPI_V2_FILE = (
 )
 
 SOURCE_ROOT = PROJECT_ROOT / "src"
+LOGGER = logging.getLogger(__name__)
 
 if str(SOURCE_ROOT) not in sys.path:
     sys.path.insert(0, str(SOURCE_ROOT))
@@ -114,6 +118,53 @@ def create_app(test_config=None):
     migrate.init_app(flask_app, db, directory=str(PROJECT_ROOT / "alembic"))
     jwt.init_app(flask_app)
     limiter.init_app(flask_app)
+    billing = BillingService()
+    flask_app.extensions["billing_service"] = billing
+    
+    @flask_app.before_request
+    def enforce_api_monthly_quota():
+        path = request.path
+        if (
+            request.method == "OPTIONS"
+            or not path.startswith("/api/")
+            or path.startswith("/api/v1/auth/")
+            or path.startswith("/api/v1/billing/")
+            or path in {"/openapi.json", "/ui"}
+        ):
+            return None
+        header = request.headers.get("Authorization", "")
+        if not header.startswith("Bearer "):
+            return None
+        try:
+            claims = decode_token(header.removeprefix("Bearer ").strip())
+            subject = claims.get("sub")
+            if not subject:
+                return None
+            billing.check_quota(subject)
+            g.billing_subject = str(subject)
+        except ApiError:
+            raise
+        except Exception:
+            return None
+        return None
+
+    @flask_app.after_request
+    def record_api_usage(response):
+        subject = getattr(g, "billing_subject", None)
+        if subject and 200 <= response.status_code < 400:
+            try:
+                billing.record_successful_request(subject)
+            except Exception:
+                LOGGER.warning("Could not record API usage.", exc_info=True)
+        return response
+
+    if flask_app.config.get("AUTO_CREATE_DB"):
+        with flask_app.app_context():
+            db.create_all()
+            billing.ensure_default_plans()
+    elif not flask_app.config.get("TESTING"):
+        with flask_app.app_context():
+            billing.ensure_default_plans()
 
     flask_app.extensions["saved_voucher_service"] = (
         SavedVoucherService()

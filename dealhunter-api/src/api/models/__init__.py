@@ -12,6 +12,9 @@ from api.models.user_identity import UserIdentity
 from api.models.user_interaction import UserInteraction
 from api.models.user_voucher import UserSavedVoucher
 from api.models.voucher import Voucher
+from api.models.api_plan import ApiPlan
+from api.models.api_subscription import ApiSubscription
+from api.models.api_usage import ApiUsage
 
 __all__ = [
     "CollectionRun",
@@ -26,4 +29,7 @@ __all__ = [
     "UserPreference",
     "UserSavedVoucher",
     "Voucher",
+    "ApiPlan",
+    "ApiSubscription",
+    "ApiUsage",
 ]
