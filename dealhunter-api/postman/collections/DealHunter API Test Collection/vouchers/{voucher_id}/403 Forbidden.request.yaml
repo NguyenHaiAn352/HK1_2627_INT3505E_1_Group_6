@@ -1,0 +1,31 @@
+$kind: http-request
+url: "{{baseUrl}}/vouchers/{{voucherId}}"
+method: PATCH
+body:
+  type: json
+  content: "{\r\n    \"code\": \"BRITA12TT\"\r\n}"
+auth:
+  type: bearer
+  credentials:
+    token: "{{normalAccessToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 401", () => {
+          pm.response.to.have.status(401);
+      });
+
+      const error = pm.response.json();
+
+      pm.test("Response is an object", () => {
+          pm.expect(error).to.be.an("object");
+      });
+
+      pm.test("Response has appropriate properties", () => {
+          pm.expect(error).to.have.property("type");
+          pm.expect(error).to.have.property("title");
+          pm.expect(error).to.have.property("status");
+          pm.expect(error).to.have.property("code");
+      });
+    language: text/javascript
+order: 10000

@@ -85,16 +85,16 @@ Connection string Neon dạng `postgresql://...` cũng dùng được; không b�
 
 Các biến quan trọng:
 
-| Biến                                         | Khi nào cần                                             |
-| -------------------------------------------- | ------------------------------------------------------- |
-| `DATABASE_URL`                               | Bắt buộc; chọn URL Neon hoặc database local             |
-| `SECRET_KEY` | Secret của application, dùng để ký cursor v2 |
-| `RATELIMIT_STORAGE_URI` | Redis storage cho rate limiting; URL phải phù hợp môi trường chạy |
-| `JWT_SECRET_KEY`                             | Bắt buộc cho đăng nhập/token                            |
-| `DEALHUNTER_ADMIN_PASSWORD`                  | Chỉ cần nếu tạo tài khoản Admin mới bằng seed           |
-| `ACCESSTRADE_ACCESS_KEY`                     | Chỉ cần khi đồng bộ dữ liệu từ AccessTrade              |
-| `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND` | Chỉ cần khi chạy Celery; mặc định dùng Redis local      |
-| `AUTO_CREATE_DB`                             | Để mặc định `false`; schema được quản lý bằng migration |
+| Biến                                         | Khi nào cần                                                       |
+| -------------------------------------------- | ----------------------------------------------------------------- |
+| `DATABASE_URL`                               | Bắt buộc; chọn URL Neon hoặc database local                       |
+| `SECRET_KEY`                                 | Secret của application, dùng để ký cursor v2                      |
+| `RATELIMIT_STORAGE_URI`                      | Redis storage cho rate limiting; URL phải phù hợp môi trường chạy |
+| `JWT_SECRET_KEY`                             | Bắt buộc cho đăng nhập/token                                      |
+| `DEALHUNTER_ADMIN_PASSWORD`                  | Chỉ cần nếu tạo tài khoản Admin mới bằng seed                     |
+| `ACCESSTRADE_ACCESS_KEY`                     | Chỉ cần khi đồng bộ dữ liệu từ AccessTrade                        |
+| `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND` | Chỉ cần khi chạy Celery; mặc định dùng Redis local                |
+| `AUTO_CREATE_DB`                             | Để mặc định `false`; schema được quản lý bằng migration           |
 
 `SECRET_KEY` và `JWT_SECRET_KEY` có thể tạo bằng lệnh sau (chạy hai lần để lấy hai giá trị riêng biệt), rồi điền kết quả vào `.env`:
 
@@ -151,10 +151,10 @@ python -m uvicorn manage:connexion_app --host 127.0.0.1 --port 8000
 
 Chỉ chọn một trong hai lệnh khởi động, không chạy đồng thời trên cùng cổng.
 
-| Phiên bản | Swagger UI | OpenAPI JSON |
-| --- | --- | --- |
-| V1 | [Swagger v1](http://127.0.0.1:8000/api/v1/ui/) | [OpenAPI v1](http://127.0.0.1:8000/api/v1/openapi.json) |
-| V2 | [Swagger v2](http://127.0.0.1:8000/api/v2/ui/) | [OpenAPI v2](http://127.0.0.1:8000/api/v2/openapi.json) |
+| Phiên bản | Swagger UI                                     | OpenAPI JSON                                            |
+| --------- | ---------------------------------------------- | ------------------------------------------------------- |
+| V1        | [Swagger v1](http://127.0.0.1:8000/api/v1/ui/) | [OpenAPI v1](http://127.0.0.1:8000/api/v1/openapi.json) |
+| V2        | [Swagger v2](http://127.0.0.1:8000/api/v2/ui/) | [OpenAPI v2](http://127.0.0.1:8000/api/v2/openapi.json) |
 
 Để dừng server, nhấn `Ctrl+C`.
 
@@ -174,13 +174,9 @@ export PYTHONPATH="$(cygpath -w "$PWD/src")"
 Mở Docker Desktop, sau đó tạo PostgreSQL container và volume:
 
 ```bash
+docker compose up --pull always -d postgres redis
+docker compose run --rm web flask --app manage:app db upgrade
 docker compose up --pull always --build -d
-docker compose exec web flask --app manage db upgrade
-```
-
-Có thể kiểm tra Docker đã dựng thành công hay chưa:
-
-```bash
 docker compose ps
 ```
 
@@ -190,7 +186,7 @@ Sau đó làm phần 6 để tạo schema và dữ liệu ban đầu cho databas
 
 **Không chạy phần này trên Neon đang được team sử dụng nếu chưa thống nhất.** Migration thay đổi schema; seed có thể tạo tài khoản admin, 3 nền tảng (platforms) cùng với một voucher & notification gắn với tài khoản admin nếu chưa tồn tại.
 
-Lựa chọn mật khẩu Admin lúc tạo tài khoản lần đầu, sau đó chạy seed:
+Lựa chọn mật khẩu Admin lúc tạo tài khoản lần đầu, sau đó chạy các lệnh sau:
 
 ```bash
 read -rsp "Admin password: " DEALHUNTER_ADMIN_PASSWORD
@@ -382,9 +378,9 @@ Các endpoint trong bảng dưới đây thuộc base URL `/api/v1`.
 
 API v2 bổ sung endpoint sau:
 
-| Method | Endpoint đầy đủ | Mô tả |
-| --- | --- | --- |
-| GET | `/api/v2/vouchers` | Tìm, lọc và phân trang voucher bằng cursor |
+| Method | Endpoint đầy đủ    | Mô tả                                      |
+| ------ | ------------------ | ------------------------------------------ |
+| GET    | `/api/v2/vouchers` | Tìm, lọc và phân trang voucher bằng cursor |
 
 Đặc tả request/response đầy đủ: [OpenAPI v1](openapi/openapi.yaml) và [OpenAPI v2](openapi/openapi_v2.yaml). Các chức năng authentication, saved vouchers, notifications và collection jobs tiếp tục sử dụng v1.
 
@@ -441,24 +437,22 @@ Với sync trực tiếp, kiểm tra AccessTrade key, kết nối database và l
 - Không đưa database Neon ra Internet công khai. Cấp tài khoản/role riêng với quyền tối thiểu.
 - Dữ liệu Neon chỉ được chia sẻ qua database; API chạy local không tự trở thành server dùng chung.
 
-
-
 ## 13. API Versioning và Cursor Pagination (Tuần 15)
 
 ### 13.1. Chiến lược versioning
 
 DealHunter sử dụng URL-based versioning. API v1 vẫn được duy trì để đảm bảo tương thích với frontend và client hiện tại; API v2 hiện chỉ triển khai danh sách voucher. Hai phiên bản dùng chung database và không yêu cầu migration schema riêng cho chức năng cursor pagination.
 
-| Tiêu chí | V1 | V2 |
-| --- | --- | --- |
-| Endpoint | `/api/v1/vouchers` | `/api/v2/vouchers` |
-| Phân trang | Offset-based | Cursor-based |
-| Tham số | `page`, `page_size` | `limit`, `cursor` |
-| Kích thước trang | 1–100, mặc định 20 | 1–100, mặc định 20 |
-| Metadata | `page`, `page_size`, `total` | `limit`, `has_more`, `next_cursor` |
-| Sắp xếp | `sort_by`, `sort_order` | `created_at DESC, id DESC` cố định |
-| COUNT / OFFSET | Có | Không cần COUNT hoặc OFFSET để phân trang |
-| Rate limit voucher listing | 30 request/phút | 30 request/phút |
+| Tiêu chí                   | V1                           | V2                                        |
+| -------------------------- | ---------------------------- | ----------------------------------------- |
+| Endpoint                   | `/api/v1/vouchers`           | `/api/v2/vouchers`                        |
+| Phân trang                 | Offset-based                 | Cursor-based                              |
+| Tham số                    | `page`, `page_size`          | `limit`, `cursor`                         |
+| Kích thước trang           | 1–100, mặc định 20           | 1–100, mặc định 20                        |
+| Metadata                   | `page`, `page_size`, `total` | `limit`, `has_more`, `next_cursor`        |
+| Sắp xếp                    | `sort_by`, `sort_order`      | `created_at DESC, id DESC` cố định        |
+| COUNT / OFFSET             | Có                           | Không cần COUNT hoặc OFFSET để phân trang |
+| Rate limit voucher listing | 30 request/phút              | 30 request/phút                           |
 
 Cả hai vẫn sử dụng response envelope `success`, `data`, `error`, `meta`; metadata có thêm `timestamp`.
 
@@ -545,16 +539,16 @@ python scripts/seed_api_versioning.py cleanup
 
 Ghi nhận ngày 14/12/2026 (giờ Việt Nam):
 
-| Hạng mục | Kết quả |
-| --- | --- |
-| Automated API versioning tests | 16/16 PASS |
-| HTTP validation checks | 13/13 PASS |
-| PostgreSQL pagination demo | 12/12 voucher, 3 trang (5, 5, 2) |
-| Voucher trùng lặp / bỏ sót trong demo | 0 / 0 |
-| Full regression | 181 passed, 16 skipped, 7 subtests passed |
-| Failed | 0 |
-| Warnings | 106 |
-| Thời gian full regression | 23.01 giây |
+| Hạng mục                              | Kết quả                                   |
+| ------------------------------------- | ----------------------------------------- |
+| Automated API versioning tests        | 16/16 PASS                                |
+| HTTP validation checks                | 13/13 PASS                                |
+| PostgreSQL pagination demo            | 12/12 voucher, 3 trang (5, 5, 2)          |
+| Voucher trùng lặp / bỏ sót trong demo | 0 / 0                                     |
+| Full regression                       | 181 passed, 16 skipped, 7 subtests passed |
+| Failed                                | 0                                         |
+| Warnings                              | 106                                       |
+| Thời gian full regression             | 23.01 giây                                |
 
 Các test đã kiểm tra backward compatibility, UUID tie-breaker, cursor bị chỉnh sửa, cursor không khớp bộ lọc, limit không hợp lệ, kết quả rỗng, discount filter, OpenAPI contract và việc không thực hiện COUNT query trong trường hợp được kiểm thử.
 
@@ -564,10 +558,10 @@ Giới hạn: 16 test skipped chưa được xác nhận; demo sử dụng dữ 
 
 ## 15. Tài liệu dành cho developer
 
-| Tài liệu | Nội dung |
-| --- | --- |
+| Tài liệu                                                                        | Nội dung                                                                                    |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | [API Lifecycle Management & Developer Experience](docs/api_lifecycle_and_dx.md) | Versioning, backward compatibility, breaking changes, deprecation policy và migration guide |
-| [Developer Quickstart Guide](docs/developer_quickstart.md) | Cài đặt, xác thực, gọi API, phân trang, xử lý lỗi |
-| [OpenAPI v1](openapi/openapi.yaml) | Đặc tả API hiện tại |
-| [OpenAPI v2](openapi/openapi_v2.yaml) | Đặc tả voucher cursor pagination |
-| [Test Evidence](docs/api_versioning_test_log.txt) | Kết quả demo và HTTP validation |
+| [Developer Quickstart Guide](docs/developer_quickstart.md)                      | Cài đặt, xác thực, gọi API, phân trang, xử lý lỗi                                           |
+| [OpenAPI v1](openapi/openapi.yaml)                                              | Đặc tả API hiện tại                                                                         |
+| [OpenAPI v2](openapi/openapi_v2.yaml)                                           | Đặc tả voucher cursor pagination                                                            |
+| [Test Evidence](docs/api_versioning_test_log.txt)                               | Kết quả demo và HTTP validation                                                             |

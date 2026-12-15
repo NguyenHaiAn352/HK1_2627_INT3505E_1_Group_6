@@ -1,0 +1,20 @@
+$kind: http-request
+name: 302 No Query
+url: "{{baseUrl}}/auth/google"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 302", function () {
+          pm.response.to.have.status(302);
+      });
+
+      pm.test("Content-Type is text/html", function () {
+          pm.expect(pm.response.headers.get("Content-Type")).to.match(/text\/html/i);
+      });
+
+      pm.test("Response time is less than 500ms", function () {
+          pm.expect(pm.response.responseTime).to.be.below(500);
+      });
+    language: text/javascript
+order: 1000

@@ -38,4 +38,4 @@ scripts:
           }
       }
     language: text/javascript
-order: 1887
+order: 1000

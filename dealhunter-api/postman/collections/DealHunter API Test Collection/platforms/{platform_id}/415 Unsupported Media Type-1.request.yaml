@@ -1,0 +1,49 @@
+$kind: http-request
+name: 415 Unsupported Media Type
+description: ""
+url: "{{baseUrl}}/platforms/{{platformId}}"
+method: PATCH
+body:
+  type: text
+  content: "{\r
+
+    \  \"external_merchant_id\": \"string\",\r
+
+    \  \"name\": \"string\",\r
+
+    \  \"slug\": \"string\",\r
+
+    \  \"logo_url\": \"string\",\r
+
+    \  \"base_url\": \"string\",\r
+
+    \  \"status\": \"ACTIVE\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{normalAccessToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 415", () => {
+          pm.response.to.have.status(415);
+      });
+
+      const error = pm.response.json();
+
+      pm.test("Response is an object", () => {
+          pm.expect(error).to.be.an("object");
+      });
+
+      pm.test("Response has appropriate properties", () => {
+          pm.expect(error).to.have.property("type");
+          pm.expect(error).to.have.property("title");
+          pm.expect(error).to.have.property("status");
+          pm.expect(error).to.have.property("code");
+      });
+    language: text/javascript
+settings: {}
+examples: .resources/415 Unsupported Media Type-1.resources/examples
+order: 9000

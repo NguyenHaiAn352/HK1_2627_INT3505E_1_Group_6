@@ -43,4 +43,4 @@ scripts:
 
       });"
     language: text/javascript
-order: 1000
+order: 3000

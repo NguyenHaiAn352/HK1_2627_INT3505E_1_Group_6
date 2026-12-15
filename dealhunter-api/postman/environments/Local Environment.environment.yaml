@@ -11,9 +11,9 @@ values:
   - key: refreshToken
     value: ''
   - key: adminEmail
-    value: admin@dealhunter.vn
+    value: ''
   - key: adminPassword
-    value: adminpassword
+    value: ''
   - key: userId
     value: ''
   - key: normalAccessToken

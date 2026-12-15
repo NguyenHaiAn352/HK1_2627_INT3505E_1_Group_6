@@ -1,0 +1,108 @@
+$kind: http-request
+url: "{{baseUrl}}/extension/match-vouchers"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"url\": \"https://shopee.vn\",\r
+
+    \  \"page_type\": \"PRODUCT\",\r
+
+    \  \"product_title\": \"\",\r
+
+    \  \"shop_name\": \"\",\r
+
+    \  \"cart_total\": 0,\r
+
+    \  \"query\": \"string\"\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      const response = pm.response.json();
+
+      // pm.test("Response contains success=true", function () {
+      //     pm.expect(response.success).to.be.true;
+      // });
+
+      pm.test("Response has required root fields", function () {
+          pm.expect(response).to.have.property("success");
+          pm.expect(response).to.have.property("data");
+          pm.expect(response).to.have.property("error");
+          pm.expect(response).to.have.property("meta");
+      });
+
+      // pm.test("Error is null", function () {
+      //     pm.expect(response.error).to.be.oneOf([null, undefined]);
+      // });
+
+      // pm.test("Meta contains timestamp", function () {
+      //     pm.expect(response.meta).to.have.property("timestamp");
+      // });
+
+      pm.test("Data contains required fields", function () {
+          pm.expect(response.data).to.have.property("page_type");
+          pm.expect(response.data).to.have.property("cart_total");
+          pm.expect(response.data).to.have.property("total_matches");
+          pm.expect(response.data).to.have.property("eligible_count");
+          pm.expect(response.data).to.have.property("buy_more_count");
+          pm.expect(response.data).to.have.property("matches");
+          pm.expect(response.data).to.have.property("eligible_vouchers");
+          pm.expect(response.data).to.have.property("buy_more_vouchers");
+      });
+
+      pm.test("Voucher collections are arrays", function () {
+          pm.expect(response.data.matches).to.be.an("array");
+          pm.expect(response.data.eligible_vouchers).to.be.an("array");
+          pm.expect(response.data.buy_more_vouchers).to.be.an("array");
+      });
+
+      pm.test("Counts are consistent", function () {
+          pm.expect(response.data.total_matches)
+              .to.eql(response.data.matches.length);
+
+          pm.expect(response.data.eligible_count)
+              .to.eql(response.data.eligible_vouchers.length);
+
+          pm.expect(response.data.buy_more_count)
+              .to.eql(response.data.buy_more_vouchers.length);
+      });
+
+      response.data.matches.forEach((voucher, index) => {
+
+          pm.test(`Voucher ${index + 1} has required fields`, function () {
+              pm.expect(voucher).to.have.property("id");
+              pm.expect(voucher).to.have.property("title");
+              pm.expect(voucher).to.have.property("discount_type");
+              pm.expect(voucher).to.have.property("min_order_value");
+              pm.expect(voucher).to.have.property("estimated_saving");
+              pm.expect(voucher).to.have.property("is_eligible");
+              pm.expect(voucher).to.have.property("missing_amount");
+              pm.expect(voucher).to.have.property("match_score");
+              pm.expect(voucher).to.have.property("semantic_score");
+              pm.expect(voucher).to.have.property("relevance_score");
+              pm.expect(voucher).to.have.property("match_reason");
+          });
+
+          pm.test(`Voucher ${index + 1} score ranges are valid`, function () {
+              pm.expect(voucher.semantic_score).to.be.within(0, 1);
+              pm.expect(voucher.relevance_score).to.be.within(0, 1);
+              pm.expect(voucher.match_score).to.be.at.least(0);
+          });
+
+          pm.test(`Voucher ${index + 1} eligibility logic`, function () {
+              if (voucher.is_eligible) {
+                  pm.expect(voucher.missing_amount).to.eql(0);
+              } else {
+                  pm.expect(voucher.missing_amount).to.be.above(0);
+              }
+          });
+      });
+    language: text/javascript
+order: 1000

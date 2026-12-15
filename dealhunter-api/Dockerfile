@@ -14,4 +14,4 @@ COPY . .
 
 EXPOSE 8000
 
-CMD ["gunicorn", "--bind=0.0.0.0:8000", "--workers=2", "manage:app"]
+CMD ["uvicorn", "manage:connexion_app", "--host", "0.0.0.0", "--port", "8000"]

@@ -1,0 +1,36 @@
+$kind: http-request
+url: "{{baseUrl}}/vouchers/{{voucherId}}"
+method: PATCH
+body:
+  type: json
+  content: "{\r
+
+    \    \"code\": \"BRITA12T\",\r
+
+    \    \"description\": \"Giảm 10K\\nGiảm 10K.\\nÁp dụng cho sản phẩm của
+    BRITA VIỆT NAM.\\nMỗi khách hàng được sử "
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 400", () => {
+          pm.response.to.have.status(400);
+      });
+
+      const error = pm.response.json();
+
+      pm.test("Response is an object", () => {
+          pm.expect(error).to.be.an("object");
+      });
+
+      pm.test("Response has appropriate properties", () => {
+          pm.expect(error).to.have.property("type");
+          pm.expect(error).to.have.property("title");
+          pm.expect(error).to.have.property("status");
+          pm.expect(error).to.have.property("code");
+      });
+    language: text/javascript
+order: 8000

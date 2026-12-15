@@ -6,4 +6,4 @@ auth:
     name: Bearer Token
     credentials:
       token: "{{accessToken}}"
-order: 9000
+order: 11000

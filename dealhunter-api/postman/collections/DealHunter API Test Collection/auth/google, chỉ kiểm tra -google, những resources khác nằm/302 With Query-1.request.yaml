@@ -1,0 +1,25 @@
+$kind: http-request
+name: 302 With Query
+url: "{{baseUrl}}/auth/google?redirect_uri=http://localhost:5173/auth/google/callback"
+method: GET
+queryParams:
+  - key: redirect_uri
+    value: http://localhost:5173/auth/google/callback
+    disabled: false
+    description: ""
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 302", function () {
+          pm.response.to.have.status(302);
+      });
+
+      pm.test("Content-Type is text/html", function () {
+          pm.expect(pm.response.headers.get("Content-Type")).to.match(/text\/html/i);
+      });
+
+      pm.test("Response time is less than 500ms", function () {
+          pm.expect(pm.response.responseTime).to.be.below(500);
+      });
+    language: text/javascript
+order: 2903

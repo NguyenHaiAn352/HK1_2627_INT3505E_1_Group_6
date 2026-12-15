@@ -1,0 +1,104 @@
+$kind: http-request
+name: 201 New Platform Created
+url: "{{baseUrl}}/platforms"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"external_merchant_id\": \"string\",\r
+
+    \  \"name\": \"string\",\r
+
+    \  \"slug\": \"string\",\r
+
+    \  \"logo_url\": \"string\",\r
+
+    \  \"base_url\": \"string\",\r
+
+    \  \"status\": \"ACTIVE\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"Status code is 201\", function () {\r
+
+      \    pm.response.to.have.status(201);\r
+
+      });\r
+
+      \r
+
+      const response = pm.response.json();\r
+
+      \r
+
+      pm.test(\"Response is JSON\", function () {\r
+
+      \    pm.response.to.be.json;\r
+
+      });\r
+
+      \r
+
+      pm.test(\"success is true\", function () {\r
+
+      \    pm.expect(response.success).to.eql(true);\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Platform data exists\", function () {\r
+
+      \    pm.expect(response.data).to.be.an(\"object\");\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Platform ID exists and is a string\", function () {\r
+
+      \    pm.expect(response.data.id).to.be.a(\"string\");\r
+
+      \    pm.expect(response.data.id).to.not.be.empty;\r
+
+      });\r
+
+      \r
+
+      pm.test(\"Platform fields have correct types\", function () {\r
+
+      \    pm.expect(response.data.name).to.be.a(\"string\");\r
+
+      \    pm.expect(response.data.slug).to.be.a(\"string\");\r
+
+      \    pm.expect(response.data.status).to.be.a(\"string\");\r
+
+      });\r
+
+      \r
+
+      pm.collectionVariables.set(\r
+
+      \    \"platform_id\",\r
+
+      \    response.data.id\r
+
+      );\r
+
+      \r
+
+      console.log(\r
+
+      \    \"Saved platform_id:\",\r
+
+      \    pm.collectionVariables.get(\"platform_id\")\r
+
+      );"
+    language: text/javascript
+order: 4000

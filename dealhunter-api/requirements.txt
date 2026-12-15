@@ -12,6 +12,7 @@ redis
 celery
 gunicorn
 flasgger
+locust
 python-dotenv
 argon2-cffi>=23,<26
 connexion[flask,uvicorn,swagger-ui]>=3.3,<4
