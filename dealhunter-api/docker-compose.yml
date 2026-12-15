@@ -137,6 +137,26 @@ services:
       start_period: 30s
     restart: unless-stopped
 
+  benchmark:
+    build: .
+    profiles: ["benchmark"]
+    entrypoint:
+      ["python", "scripts/benchmark_stack.py", "--base-url", "http://web:8000/api/v1"]
+    command:
+      ["--requests", "200", "--redis-operations", "200", "--concurrency", "10"]
+    environment:
+      DATABASE_URL: postgresql+psycopg2://dealhunter@postgres:5432/dealhunter
+      SECRET_KEY: ${SECRET_KEY:-dealhunter-secret-key}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dealhunter-jwt-secret}
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      AUTO_CREATE_DB: "false"
+    depends_on:
+      web:
+        condition: service_healthy
+      celery_worker:
+        condition: service_healthy
+
 volumes:
   postgres_data:
   redis_data:

@@ -357,7 +357,14 @@ docker exec dealhunter-postgres psql -U dealhunter -d dealhunter -c "SELECT COUN
 docker exec dealhunter-postgres psql -U dealhunter -d dealhunter -c "\dt"
 ```
 
-## 10. Các API chính
+## 10. Benchmark API, PostgreSQL và Redis
+
+Benchmark stack chạy tải đọc qua API voucher, kiểm tra Redis và ping Celery
+worker. Hướng dẫn và tuỳ chọn nằm trong
+[docs/performance-benchmark.md](docs/performance-benchmark.md). PostgreSQL query
+plan benchmark hiện có riêng tại `scripts/benchmark_vouchers_db.py`.
+
+## 11. Các API chính
 
 Các endpoint trong bảng dưới đây thuộc base URL `/api/v1`.
 
@@ -384,7 +391,7 @@ API v2 bổ sung endpoint sau:
 
 Đặc tả request/response đầy đủ: [OpenAPI v1](openapi/openapi.yaml) và [OpenAPI v2](openapi/openapi_v2.yaml). Các chức năng authentication, saved vouchers, notifications và collection jobs tiếp tục sử dụng v1.
 
-## 11. Khởi động lại và xử lý lỗi thường gặp
+## 12. Khởi động lại và xử lý lỗi thường gặp
 
 ### Mỗi lần chạy lại API
 
@@ -429,7 +436,7 @@ Với sync trực tiếp, kiểm tra AccessTrade key, kết nối database và l
 
 Đây là hành vi bình thường: địa chỉ loopback chỉ trỏ về máy đang chạy API. Mỗi người có thể chạy API local kết nối Neon bằng URL cá nhân, hoặc team deploy backend lên server để có một API URL chung.
 
-## 12. Bảo mật và quy tắc database team
+## 13. Bảo mật và quy tắc database team
 
 - Không commit/gửi `.env`, Neon connection string, JWT secret, Admin password hoặc AccessTrade key.
 - Không chạy migration, seed hoặc SQL ghi/xóa trực tiếp trên Neon dùng chung nếu chưa thống nhất.

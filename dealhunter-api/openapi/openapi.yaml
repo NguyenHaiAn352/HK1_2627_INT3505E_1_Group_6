@@ -8,6 +8,8 @@ info:
 servers:
   - url: /api/v1
 tags:
+- name: Billing
+  description: Gói giá, subscription sandbox và usage meter của public API.
 - name: Platforms
   description: Danh mục sàn thương mại điện tử.
 - name: Vouchers
@@ -1219,6 +1221,98 @@ paths:
         '404': {$ref: '#/components/responses/RefreshTokenNotFound'}
         '415': {$ref: '#/components/responses/UnsupportedMediaType'}
         '422': {$ref: '#/components/responses/UnprocessableContent'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
+
+  /billing/plans:
+    get:
+      tags: [Billing]
+      operationId: api.controllers.billing.list_plans
+      summary: Liệt kê gói public API
+      description: Trả danh sách Free, Developer và Pro. Giá là mức niêm yết sandbox, chưa tạo giao dịch thanh toán thật.
+      responses:
+        '200':
+          description: Danh sách gói.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: {type: boolean}
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            code: {type: string, enum: [FREE, DEVELOPER, PRO]}
+                            name: {type: string}
+                            monthly_quota: {type: integer}
+                            requests_per_minute: {type: integer}
+                            price_monthly: {type: number}
+                            currency: {type: string, enum: [VND]}
+        '500': {$ref: '#/components/responses/InternalServerError'}
+
+  /billing/subscription:
+    get:
+      tags: [Billing]
+      operationId: api.controllers.billing.get_subscription
+      summary: Xem subscription của developer hiện tại
+      security:
+      - BearerAuth: []
+      responses:
+        '200': {description: Subscription hiện tại; tài khoản mới mặc định Free.}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
+    post:
+      tags: [Billing]
+      operationId: api.controllers.billing.subscribe
+      summary: Kích hoạt gói trong môi trường sandbox
+      description: Chỉ tạo subscription sandbox, không thu tiền hoặc gọi cổng thanh toán thật.
+      security:
+      - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [plan_code]
+              properties:
+                plan_code: {type: string, enum: [FREE, DEVELOPER, PRO]}
+      responses:
+        '200': {description: Subscription sandbox đã được kích hoạt.}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '422': {$ref: '#/components/responses/UnprocessableContent'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
+    delete:
+      tags: [Billing]
+      operationId: api.controllers.billing.cancel_subscription
+      summary: Hủy subscription
+      security:
+      - BearerAuth: []
+      responses:
+        '200': {description: Subscription đã được hủy.}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/ApiError'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
+
+  /billing/usage:
+    get:
+      tags: [Billing]
+      operationId: api.controllers.billing.get_usage
+      summary: Xem usage và remaining quota theo tháng
+      security:
+      - BearerAuth: []
+      responses:
+        '200': {description: Usage hiện tại trong tháng UTC.}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
         '500': {$ref: '#/components/responses/InternalServerError'}
 
   /users:

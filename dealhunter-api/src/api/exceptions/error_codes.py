@@ -29,6 +29,7 @@ class ErrorCode(str, Enum):
     UNSUPPORTED_MEDIA_TYPE = "UNSUPPORTED_MEDIA_TYPE"
     METHOD_NOT_ALLOWED = "METHOD_NOT_ALLOWED"
     TOO_MANY_REQUESTS = "TOO_MANY_REQUESTS"
+    QUOTA_EXCEEDED = "QUOTA_EXCEEDED"
     SERVICE_UNAVAILABLE = "SERVICE_UNAVAILABLE"
     INTERNAL_SERVER_ERROR = "INTERNAL_SERVER_ERROR"
 
@@ -69,6 +70,7 @@ ERROR_CATALOG = {
     ErrorCode.UNSUPPORTED_MEDIA_TYPE: ErrorDefinition(415, "Unsupported Media Type", "Content-Type không được hỗ trợ."),
     ErrorCode.METHOD_NOT_ALLOWED: ErrorDefinition(405, "Method Not Allowed", "Phương thức này không được hỗ trợ."),
     ErrorCode.TOO_MANY_REQUESTS: ErrorDefinition(429, "Too Many Requests", "Bạn gửi quá nhiều yêu cầu. Vui lòng thử lại sau."),
+    ErrorCode.QUOTA_EXCEEDED: ErrorDefinition(429, "Quota Exceeded", "Đã vượt quota API theo tháng của gói đăng ký."),
     ErrorCode.SERVICE_UNAVAILABLE: ErrorDefinition(503, "Service Unavailable", "Dịch vụ tạm thời chưa sẵn sàng."),
     ErrorCode.INTERNAL_SERVER_ERROR: ErrorDefinition(500, "Internal Server Error", "Đã xảy ra lỗi nội bộ."),
 }
