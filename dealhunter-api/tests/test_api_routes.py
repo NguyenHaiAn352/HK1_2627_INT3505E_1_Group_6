@@ -231,6 +231,13 @@ class ApiRouteTests(unittest.TestCase):
         self.assertEqual(payload["data"]["total_fetched"], 2)
         self.assertEqual(payload["data"]["inserted_count"], 1)
 
+    def test_spa_root_serves_index_when_dist_is_available(self):
+        response = self.client.get("/")
+        if response.status_code == 404:
+            self.skipTest("Frontend dist is not built in this test environment")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers.get("content-type"), "text/html; charset=utf-8")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -40,6 +40,9 @@ class ExtensionMatchTests(unittest.TestCase):
                     "connect_args": {"check_same_thread": False},
                     "poolclass": StaticPool,
                 },
+                "CHROME_EXTENSION_ORIGINS": [
+                    "chrome-extension://productionextensionid123456789012",
+                ],
             }
         )
         self.app = self.api.app
@@ -751,6 +754,20 @@ class ExtensionMatchTests(unittest.TestCase):
             headers={"Origin": "chrome-extension://not-a-chrome-id"},
         )
         self.assertIsNone(rejected.headers.get("Access-Control-Allow-Origin"))
+
+    def test_cors_allows_configured_production_extension_origin(self):
+        origin = "chrome-extension://productionextensionid123456789012"
+        response = self.client.options(
+            "/api/v1/extension/match-vouchers",
+            headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type",
+            },
+        )
+        self.assertEqual(
+            response.headers.get("Access-Control-Allow-Origin"), origin
+        )
 
 
 if __name__ == "__main__":
