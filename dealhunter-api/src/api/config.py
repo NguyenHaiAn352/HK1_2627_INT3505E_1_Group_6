@@ -28,6 +28,10 @@ class Config:
     RATELIMIT_HEADERS_ENABLED = True
     AUTH_RATE_LIMIT = os.getenv("AUTH_RATE_LIMIT", "10 per minute")
     VOUCHER_RATE_LIMIT = os.getenv("VOUCHER_RATE_LIMIT", "30 per minute")
+    DEALHUNTER_SEMANTIC_BACKEND = os.getenv(
+        "DEALHUNTER_SEMANTIC_BACKEND",
+        "tfidf",
+    )
     CHROME_EXTENSION_ORIGINS = [
         value.strip()
         for value in os.getenv("CHROME_EXTENSION_ORIGINS", "").split(",")
