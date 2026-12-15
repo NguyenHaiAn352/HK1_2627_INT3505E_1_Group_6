@@ -164,7 +164,13 @@ def create_app(test_config=None):
             billing.ensure_default_plans()
     elif not flask_app.config.get("TESTING"):
         with flask_app.app_context():
-            billing.ensure_default_plans()
+            try:
+                billing.ensure_default_plans()
+            except Exception:
+                LOGGER.warning(
+                    "Billing plan seed skipped; database migration may be pending.",
+                    exc_info=True,
+                )
 
     flask_app.extensions["saved_voucher_service"] = (
         SavedVoucherService()
